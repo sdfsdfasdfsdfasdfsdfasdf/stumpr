@@ -1,0 +1,510 @@
+import { Room, freshState, dailyNumber, LOOKS } from "./shared/room.js";
+import { PACKS, TIERS } from "./shared/prompts.js";
+import { stumpy, COLORS, TOPS } from "./avatar.js?v=1";
+
+const params = new URLSearchParams(location.search);
+const API = params.get("api") || "https://api.stumpr.party";
+const offline = params.has("local");
+const $ = (id) => document.getElementById(id);
+const $$ = (sel) => [...document.querySelectorAll(sel)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n) => Number(n || 0).toLocaleString("en-US");
+const store = (s, k, v) => { try { if (v === undefined) return s.getItem(k); s.setItem(k, v); } catch {} return null; };
+const TIER_EMOJI = ["⬜", "🟩", "🟦", "🟪", "🟨"];
+
+const token = store(localStorage, "stumpr.token") || (() => { const t = crypto.getRandomValues(new Uint32Array(4)).join("-"); store(localStorage, "stumpr.token", t); return t; })();
+let look = (() => { try { const l = JSON.parse(store(localStorage, "stumpr.look")); if (l && l.c >= 0 && l.t >= 0) return l; } catch {} return { c: Math.floor(Math.random() * LOOKS.colors), t: Math.floor(Math.random() * LOOKS.tops) }; })();
+store(localStorage, "stumpr.look", JSON.stringify(look));
+
+/* ---------- little things ---------- */
+
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text; t.classList.add("on");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2600);
+}
+
+for (let i = 0; i < 18; i++) {
+  const f = document.createElement("i");
+  f.style.left = Math.random() * 100 + "vw"; f.style.top = 20 + Math.random() * 75 + "vh";
+  f.style.setProperty("--d", 5 + Math.random() * 6 + "s"); f.style.setProperty("--w", Math.random() * 8 + "s");
+  f.style.setProperty("--x", Math.random() * 80 - 40 + "px"); f.style.setProperty("--y", Math.random() * 80 - 40 + "px");
+  $("sky").append(f);
+}
+
+function confetti(n = 120) {
+  const cols = ["#ffb627", "#6bd66b", "#ff5d73", "#4cc9f0", "#a78bfa", "#fff8e7"];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement("i");
+    c.style.left = Math.random() * 100 + "vw"; c.style.background = cols[i % cols.length];
+    c.style.setProperty("--x", Math.random() * 40 - 20 + "vw"); c.style.setProperty("--r", Math.random() * 1400 + "deg");
+    c.style.animationDuration = 2.2 + Math.random() * 2 + "s"; c.style.animationDelay = Math.random() * 0.6 + "s";
+    $("fx").append(c); setTimeout(() => c.remove(), 5000);
+  }
+}
+
+function floatText(text, el) {
+  const r = el.getBoundingClientRect();
+  const f = document.createElement("div");
+  f.className = "float"; f.textContent = text;
+  f.style.left = r.left + r.width / 2 - 30 + "px"; f.style.top = r.top + "px";
+  $("fx").append(f); setTimeout(() => f.remove(), 1200);
+}
+
+// sound: tiny synth blips, nothing to download
+let actx = null, muted = store(localStorage, "stumpr.mute") === "1";
+function tone(freq, dur = 0.12, type = "sine", vol = 0.12, when = 0) {
+  if (muted) return;
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime + when, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
+  } catch {}
+}
+const sfx = {
+  ok: () => { tone(660, 0.08, "triangle"); tone(990, 0.1, "triangle", 0.1, 0.06); },
+  no: () => tone(160, 0.18, "square", 0.06),
+  tick: () => tone(1200, 0.04, "square", 0.04),
+  go: () => [523, 659, 784].forEach((f, i) => tone(f, 0.14, "triangle", 0.12, i * 0.09)),
+  tier: (t) => tone([330, 440, 554, 698, 880][t] || 440, 0.16, "triangle", 0.1),
+  win: () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, 0.2, "triangle", 0.12, i * 0.12)),
+};
+function setMute(m) { muted = m; store(localStorage, "stumpr.mute", m ? "1" : "0"); $("sound").textContent = "Sound: " + (m ? "off" : "on"); }
+$("sound").onclick = () => setMute(!muted);
+setMute(muted);
+
+/* ---------- connections: the server, or the same rules run inside this page ---------- */
+
+let link = null, view = null, prev = null, endsAt = 0, startsAt = 0, span = 0, kindNow = null;
+
+function serverLink(code, create, name) {
+  let ws, tries = 0, done = false, ping, joined = false;
+  const open = () => {
+    ws = new WebSocket(`${API.replace(/^http/, "ws")}/ws?room=${code}`);
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ t: "join", token, name, create, look }));
+      ping = setInterval(() => ws.readyState === 1 && ws.send('{"t":"ping"}'), 25000);
+    };
+    ws.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.t === "state") { joined = true; tries = 0; render(m.state); }
+      else if (m.t === "error") { toast(m.text); if (view?.phase === "play") { $("ansForm").classList.add("shake"); setTimeout(() => $("ansForm").classList.remove("shake"), 300); } }
+      else if (m.t === "gone") { done = true; goHome(); toast(m.text); }
+    };
+    ws.onclose = () => {
+      clearInterval(ping);
+      if (done) return;
+      if (++tries > (joined ? 8 : 2)) { goHome(); return toast("Can't reach the server. Try Play with bots."); }
+      if (joined) toast("Reconnecting…");
+      setTimeout(() => !done && open(), 600 * tries);
+    };
+  };
+  open();
+  return {
+    send: (m) => ws.readyState === 1 && ws.send(JSON.stringify(m)),
+    close: () => { done = true; clearInterval(ping); try { ws.close(); } catch {} },
+  };
+}
+
+function localLink(kind, name) {
+  const room = new Room(freshState(kind === "daily" ? "DAILY" : "SOLO", kind, Date.now()));
+  let me = null, timer, done = false;
+  const update = () => {
+    if (done) return;
+    render(room.view(me, Date.now()));
+    clearTimeout(timer);
+    const next = room.nextWake();
+    if (next) timer = setTimeout(() => { room.tick(Date.now()); update(); }, Math.max(30, next - Date.now()));
+  };
+  me = room.join(token, name, Date.now(), look).id;
+  setTimeout(update);
+  return {
+    send: (m) => {
+      const err = room.handle(me, m, Date.now());
+      if (err) { toast(err); if (m.t === "ans") { $("ansForm").classList.add("shake"); setTimeout(() => $("ansForm").classList.remove("shake"), 300); } }
+      if (m.t === "leave") return;
+      update();
+    },
+    close: () => { done = true; clearTimeout(timer); },
+  };
+}
+
+const send = (m) => link && link.send(m);
+
+/* ---------- home ---------- */
+
+$("logoMark").innerHTML = stumpy({ c: 6, t: 0 });
+const myName = () => $("name").value.trim().slice(0, 16) || "Player";
+$("name").value = store(localStorage, "stumpr.name") || "";
+$("name").oninput = () => store(localStorage, "stumpr.name", $("name").value.trim());
+const drawMe = () => { $("meBtn").innerHTML = stumpy(look); };
+drawMe();
+
+$("tierLegend").innerHTML = TIERS.map((t, i) => `<div class="tier t${i}"><b>${t.name}</b>${fmt(t.pts)}</div>`).join("") + `<div class="tier" style="background:#6f604a">Shared by 3<b>÷ 3</b></div>`;
+const day = dailyNumber(Date.now());
+$("dailyNo").textContent = `#${day}` + (store(localStorage, "stumpr.daily." + day) ? " · played ✓" : "");
+
+function needName() {
+  if ($("name").value.trim()) return false;
+  $("name").focus(); toast("Pick a name first!"); return true;
+}
+
+async function api(path) {
+  const r = await fetch(API + path, { cache: "no-store" });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+function enter(l, kind) {
+  if (link) link.close();
+  link = l; kindNow = kind; view = null; prev = null;
+}
+
+async function goServer(getCode, create) {
+  if (offline) return goLocal("solo");
+  try {
+    const code = await getCode();
+    enter(serverLink(code, create, myName()), "server");
+    history.replaceState(null, "", "?r=" + code);
+  } catch { toast("Can't reach the server right now. Try Play with bots!"); }
+}
+function goLocal(kind) {
+  enter(localLink(kind, myName()), kind);
+  history.replaceState(null, "", location.pathname + (offline ? "?local" : ""));
+}
+
+$("quick").onclick = () => !needName() && goServer(async () => (await api("/quick")).code, false);
+$("create").onclick = () => !needName() && goServer(async () => (await api("/new")).code, true);
+$("solo").onclick = () => !needName() && goLocal("solo");
+$("daily").onclick = () => {
+  if (needName()) return;
+  const saved = store(localStorage, "stumpr.daily." + day);
+  if (saved) return showDailyDone(JSON.parse(saved));
+  dailyLog = [];
+  goLocal("daily");
+};
+$("joinForm").onsubmit = (e) => {
+  e.preventDefault();
+  const code = $("code").value.trim().toUpperCase();
+  if (!/^[A-Z]{5,6}$/.test(code)) return toast("Room codes are 5 or 6 letters.");
+  if (!needName()) goServer(async () => code, false);
+};
+$("find").onclick = async () => {
+  if (needName()) return;
+  modal(`<h2>Open rooms</h2><div class="roomlist" id="roomList"><p class="note">Looking…</p></div>`);
+  try {
+    const { open } = await api("/rooms");
+    $("roomList").innerHTML = open.length ? open.map((r) => `<button data-code="${r.code}"><span><b>${esc(r.name || "A room")}'s room</b><small>${esc(PACKS[r.pack]?.name || "")} · ${r.waiting ? "waiting to start" : "mid-game, join in"}</small></span><span>${r.count} 🌲</span></button>`).join("")
+      : `<p class="note">No open rooms right now. Make one and tick “Open”, or hit Quick Play.</p>`;
+    $$("#roomList [data-code]").forEach((b) => (b.onclick = () => { closeModal(); goServer(async () => b.dataset.code, false); }));
+  } catch { $("roomList").innerHTML = `<p class="note">Can't reach the server right now.</p>`; }
+};
+
+async function refreshCounts() {
+  if (offline || document.hidden || !$("home").classList.contains("on")) return;
+  try {
+    const r = await api("/rooms");
+    $("liveCount").textContent = r.playing ? `${fmt(r.playing)} playing now` : "Be the first one in!";
+    $("quickCount").textContent = r.quick ? `${r.quick} in quick play` : "jump into a game";
+    $("openCount").textContent = r.open.length ? `${r.open.length} open` : "";
+  } catch {}
+}
+refreshCounts(); setInterval(refreshCounts, 15000);
+
+/* ---------- popups ---------- */
+
+function modal(html) { $("modalBody").innerHTML = html; $("modal").hidden = false; }
+function closeModal() { $("modal").hidden = true; }
+$("modalX").onclick = closeModal;
+$("modal").onclick = (e) => { if (e.target === $("modal")) closeModal(); };
+addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+function customise() {
+  const draw = () => {
+    modal(`<h2>Your Stumpy</h2><div class="preview">${stumpy(look, "wow")}</div>
+      <b>Colour</b><div class="swatches">${COLORS.map((c, i) => `<button style="background:${c}" data-c="${i}" class="${i === look.c ? "on" : ""}" aria-label="Colour ${i + 1}"></button>`).join("")}</div>
+      <b>Top</b><div class="picker">${TOPS.map((n, i) => `<button data-t="${i}" class="${i === look.t ? "on" : ""}" title="${n}">${stumpy({ c: look.c, t: i })}</button>`).join("")}</div>
+      <button class="btn go" id="lookDone" type="button" style="width:100%">Looking good</button>`);
+    $$("#modalBody [data-c]").forEach((b) => (b.onclick = () => { look = { ...look, c: +b.dataset.c }; save(); draw(); }));
+    $$("#modalBody [data-t]").forEach((b) => (b.onclick = () => { look = { ...look, t: +b.dataset.t }; save(); draw(); }));
+    $("lookDone").onclick = closeModal;
+  };
+  const save = () => { store(localStorage, "stumpr.look", JSON.stringify(look)); drawMe(); send({ t: "look", look }); };
+  draw();
+}
+$("meBtn").onclick = $("customise").onclick = customise;
+
+/* ---------- screens ---------- */
+
+function show(id) {
+  for (const s of $$(".screen")) s.classList.toggle("on", s.id === id);
+}
+
+function goHome() {
+  if (link) link.close();
+  link = null; view = null; prev = null; kindNow = null;
+  show("home");
+  history.replaceState(null, "", location.pathname + (offline ? "?local" : ""));
+  $("dailyNo").textContent = `#${day}` + (store(localStorage, "stumpr.daily." + day) ? " · played ✓" : "");
+  refreshCounts();
+}
+$$("[data-leave]").forEach((b) => (b.onclick = () => { send({ t: "leave" }); goHome(); }));
+
+const P = (id) => view?.players.find((p) => p.id === id);
+const isHost = () => view && view.hostId === view.you;
+
+function render(v) {
+  prev = view; view = v;
+  endsAt = performance.now() + v.left;
+  startsAt = v.startsIn ? performance.now() + v.startsIn : 0;
+  const phase = v.phase;
+  const screen = phase === "lobby" ? "lobby" : phase === "podium" ? "podium" : "game";
+  if (!$(screen).classList.contains("on")) show(screen);
+  renderChat();
+  if (phase === "lobby") renderLobby();
+  else if (phase === "podium") renderPodium();
+  else renderGame();
+}
+
+/* ---------- lobby ---------- */
+
+$("setPack").innerHTML = Object.entries(PACKS).map(([k, p]) => `<option value="${k}">${p.name}: ${p.note}</option>`).join("");
+const sendSettings = () => send({ t: "settings", pack: $("setPack").value, rounds: +$("setRounds").value, time: +$("setTime").value, mix: $("setMix").checked, open: $("setOpen").checked });
+for (const id of ["setPack", "setRounds", "setTime", "setMix", "setOpen"]) $(id).onchange = sendSettings;
+$("addBot").onclick = () => send({ t: "addbot" });
+$("startBtn").onclick = () => send({ t: "start" });
+$("copyLink").onclick = async () => {
+  const url = `${location.origin}${location.pathname}?r=${view.code}`;
+  try { await navigator.clipboard.writeText(url); toast("Invite link copied!"); } catch { toast(url); }
+};
+
+function whoCard(p, opts = {}) {
+  const me = p.id === view.you;
+  const host = p.id === view.hostId;
+  return `<div class="who ${me ? "me" : ""} ${p.connected || p.bot ? "" : "off"}">${opts.kick ? `<button class="kick" data-kick="${p.id}" title="Remove">×</button>` : ""}
+    ${opts.bubble ?? ""}${stumpy(p.look, opts.mood || "happy")}<span class="nm">${esc(p.name)}</span>
+    <span class="tagline">${host ? "👑 host" : p.bot ? "bot" : p.connected ? "&nbsp;" : "away"}</span></div>`;
+}
+
+function renderLobby() {
+  const v = view, host = isHost();
+  const local = kindNow === "solo";
+  $("roomCode").textContent = local ? "BOTS" : v.code;
+  $("copyLink").hidden = local;
+  $("lobbyTitle").textContent = `Players (${v.players.length}/20)`;
+  const empties = Math.max(0, 4 - v.players.length);
+  $("lobbyPlayers").innerHTML = v.players.map((p) => whoCard(p, { kick: host && p.id !== v.you })).join("") + `<div class="who empty">invite<br>friends</div>`.repeat(local ? 0 : empties);
+  $$("[data-kick]").forEach((b) => (b.onclick = () => send({ t: "kick", id: b.dataset.kick })));
+  const quick = v.kind === "quick";
+  $("addBot").hidden = !host || quick;
+  $("startBtn").hidden = !host || quick;
+  $("lobbyNote").textContent = quick ? (v.startsIn ? `Quick play starts in ${Math.ceil(v.startsIn / 1000)}s. Bots fill empty seats.` : "Waiting for players…")
+    : local ? "Add more bots if you like, then start." : host ? "Share the code or invite link. Start whenever you like, even alone." : "Waiting for the host to start…";
+  const s = v.settings;
+  for (const [id, val] of [["setPack", s.pack], ["setRounds", s.rounds], ["setTime", s.time]]) { $(id).value = String(val); $(id).disabled = !host || quick; }
+  $("setMix").checked = s.mix; $("setMix").disabled = !host || quick;
+  $("setOpen").checked = v.open; $("setOpen").disabled = !host;
+  $("openWrap").hidden = v.kind !== "party";
+}
+
+/* ---------- chat ---------- */
+
+function renderChat() {
+  const html = view.chat.map((c) => c.from ? `<p><b style="color:${COLORS[P(c.from)?.look?.c] || "#333"}">${esc(P(c.from)?.name || "?")}</b>${esc(c.text)}</p>` : `<p class="sys">${esc(c.text)}</p>`).join("");
+  for (const box of $$("[data-chat]")) {
+    if (box.dataset.n === String(view.chat.at(-1)?.n ?? 0)) continue;
+    const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    box.innerHTML = html; box.dataset.n = String(view.chat.at(-1)?.n ?? 0);
+    if (atEnd || !box.dataset.seen) box.scrollTop = box.scrollHeight;
+    box.dataset.seen = "1";
+  }
+}
+$$("[data-chatform]").forEach((f) => (f.onsubmit = (e) => {
+  e.preventDefault();
+  const i = f.querySelector("input");
+  if (i.value.trim()) send({ t: "chat", text: i.value });
+  i.value = "";
+}));
+
+/* ---------- game ---------- */
+
+const ICON = { classic: "🌲", letter: "🔒", hive: "🐝", double: "💥" };
+let dailyLog = [];
+let lastTick = -1;
+
+function renderGame() {
+  const v = view, g = v.game, phase = v.phase;
+  const me = P(v.you);
+  $("roundNo").textContent = g.daily ? `Daily #${g.daily} · ${g.round + 1}/${g.rounds}` : `Round ${g.round + 1} of ${g.rounds}`;
+  $("roundType").textContent = `${ICON[g.type]} ${g.typeName}`;
+  $("myScore").textContent = fmt(me?.score);
+  span = g.span || v.left || 1;
+  $("introView").hidden = phase !== "intro";
+  $("playView").hidden = phase !== "play";
+  $("revealView").hidden = phase !== "reveal";
+  $("timerBar").parentElement.style.visibility = phase === "reveal" ? "hidden" : "visible";
+  if (phase === "intro") {
+    $("introType").textContent = `${ICON[g.type]} ${g.typeName}`;
+    $("introNote").textContent = g.typeNote;
+    $("introLetter").textContent = g.letter || "";
+    if (prev?.phase !== "intro") { sfx.go(); $("ansInput").value = ""; }
+  }
+  if (phase === "play") renderPlay();
+  if (phase === "reveal" && (prev?.phase !== "reveal" || prev?.game?.round !== g.round)) renderReveal();
+  if (phase === "reveal") renderScores($("scores"), true);
+  if (phase === "reveal") {
+    const ready = v.players.filter((p) => p.done).length, humans = v.players.filter((p) => !p.bot && p.connected).length;
+    const mine = P(v.you)?.done;
+    $("nextBtn").textContent = g.round + 1 >= g.rounds ? "See results" : "Next round";
+    $("nextBtn").disabled = !!mine && !(isHost() && v.kind !== "quick");
+    $("nextNote").textContent = humans > 1 ? `${ready}/${humans} ready` : "";
+  }
+}
+
+function renderPlay() {
+  const v = view, g = v.game;
+  const fresh = prev?.phase !== "play" || prev?.game?.round !== g.round;
+  if (fresh) {
+    $("promptQ").textContent = g.q;
+    $("promptLetter").textContent = g.letter ? `Starts with ${g.letter}` : "";
+    $("ansInput").value = ""; $("ansInput").placeholder = g.type === "hive" ? "Your 3 most obvious answers…" : "Type an answer, press Enter";
+    setTimeout(() => $("ansInput").focus(), 30);
+  }
+  const old = prev?.game?.mine?.length ?? 0;
+  if (!fresh && g.mine.length > old) {
+    const last = g.mine.at(-1);
+    last.ok ? sfx.ok() : sfx.no();
+  }
+  const chip = (a, isNew) => `<span class="chip ${a.ok ? "ok" : "no"}${isNew ? " new" : ""}" data-why="${a.bad === "letter" ? `not ${g.letter}` : a.bad ? "not on our list" : ""}">${esc(a.t)}${a.ok && a.as && a.as.toLowerCase() !== a.t.toLowerCase() ? ` <span class="as">→ ${esc(a.as)}</span>` : ""}</span>`;
+  const shown = $("mine").childElementCount;
+  if (fresh || shown > g.mine.length) $("mine").innerHTML = g.mine.map((a) => chip(a, false)).reverse().join("");
+  else if (g.mine.length > shown) $("mine").insertAdjacentHTML("afterbegin", g.mine.slice(shown).map((a) => chip(a, true)).reverse().join(""));
+  const okN = g.mine.filter((a) => a.ok).length;
+  $("mineCount").textContent = g.type === "hive" ? `${g.mine.length}/3 answers` : `${okN} answer${okN === 1 ? "" : "s"}${g.mine.length > okN ? ` · ${g.mine.length - okN} missed` : ""}`;
+  const done = P(v.you)?.done;
+  $("doneBtn").textContent = done ? "Waiting for the others…" : "I'm out of ideas";
+  $("doneBtn").disabled = !!done;
+  $("playPlayers").innerHTML = v.players.filter((p) => !p.left).map((p) => whoCard(p, { mood: p.done ? "happy" : "think", bubble: `<span class="bubble ${p.done ? "done" : ""}">${p.done ? "✓" : p.count}</span>` })).join("");
+}
+
+$("ansForm").onsubmit = (e) => {
+  e.preventDefault();
+  const t = $("ansInput").value.trim();
+  if (!t) return;
+  send({ t: "ans", text: t });
+  $("ansInput").value = "";
+};
+$("doneBtn").onclick = () => send({ t: "done" });
+$("nextBtn").onclick = () => send({ t: "next", force: isHost() && view.kind !== "quick" && P(view.you)?.done });
+
+function renderReveal() {
+  const v = view, g = v.game, r = g.result;
+  $("revealQ").textContent = g.q + (g.letter ? ` (${g.letter})` : "");
+  const bp = r.bonus && P(r.bonus.pid);
+  $("bonus").innerHTML = r.bonus ? `<span>🌳 Deepest Root: ${esc(bp?.name)} with “${esc(r.bonus.text)}” +500</span>` : "";
+  const hive = g.type === "hive";
+  $("groups").innerHTML = r.groups.length ? r.groups.map((gr, i) => {
+    const mine = gr.pids.includes(v.you);
+    const faces = gr.pids.slice(0, 8).map((id) => stumpy(P(id)?.look, gr.pids.length > 1 && !hive ? "sad" : "wow")).join("") + (gr.pids.length > 8 ? `<span>+${gr.pids.length - 8}</span>` : "");
+    const split = hive ? (gr.pids.length > 1 ? `matched ×${gr.pids.length}` : "nobody matched") : gr.pids.length > 1 ? `${fmt(gr.base)} ÷ ${gr.pids.length}` : TIERS[gr.tier].name;
+    return `<div class="group t${hive ? (gr.pids.length > 1 ? 1 : 0) : gr.tier} ${mine ? "mine" : ""}" style="animation-delay:${i * 0.09}s">
+      <div class="gt">${esc(gr.text)}</div><div class="faces">${faces}</div>
+      <div class="gm"><span class="split">${split}</span><span class="pts">+${fmt(gr.each)}</span></div></div>`;
+  }).join("") : `<div class="card">Nobody got a single one! 🌚</div>`;
+  const mineWrong = r.wrong.filter((w) => w.pid === v.you);
+  $("missed").innerHTML = `<h3>${hive ? "The crowd-pleasers you could have said" : "Deep cuts nobody found"}</h3><div class="chips">${
+    (hive ? r.obvious.map((t) => `<span class="t1">${esc(t)}</span>`) : r.missed.map((m) => `<span class="t${m.tier}">${esc(m.text)}</span>`)).join("")}</div>${
+    mineWrong.length ? `<div class="wrong">Not counted: ${mineWrong.map((w) => esc(w.t) + (w.why === "letter" ? ` (not ${g.letter})` : "")).join(", ")}</div>` : ""}`;
+  // sounds as the tiles land, and a cheer for your best one
+  r.groups.slice(0, 10).forEach((gr, i) => setTimeout(() => sfx.tier(hive ? 1 : gr.tier), i * 90));
+  const myPts = r.per[v.you] || 0;
+  setTimeout(() => { if (myPts) floatText("+" + fmt(myPts), $("myScore")); }, 700);
+  if (r.groups.some((gr) => gr.pids.includes(v.you) && gr.pids.length === 1 && gr.tier === 4) || r.bonus?.pid === v.you) setTimeout(() => confetti(60), 600);
+  if (g.daily) {
+    const mineGroups = r.groups.filter((gr) => gr.pids.includes(v.you));
+    dailyLog[g.round] = { q: g.q, pts: myPts, tiers: mineGroups.map((gr) => gr.tier).sort((a, b) => b - a) };
+  }
+}
+
+function renderScores(el, deltas) {
+  const ranked = [...view.players].filter((p) => !p.left || p.score).sort((a, b) => b.score - a.score);
+  el.innerHTML = ranked.map((p, i) => `<li class="${p.id === view.you ? "me" : ""}"><span class="pos">${i + 1}</span>${stumpy(p.look)}<span>${esc(p.name)}</span><span class="sc">${fmt(p.score)}${deltas && p.last ? `<small>+${fmt(p.last)}</small>` : ""}</span></li>`).join("");
+}
+
+/* ---------- podium ---------- */
+
+function renderPodium() {
+  const v = view, g = v.game;
+  const fresh = prev?.phase !== "podium";
+  const ranked = [...v.players].filter((p) => !p.left || p.score).sort((a, b) => b.score - a.score);
+  if (fresh) {
+    $("stage").innerHTML = g.daily ? "" : ranked.slice(0, 3).map((p, i) => `<div class="step p${i + 1}">${stumpy(p.look, i === 0 ? "wow" : "happy")}<div class="block"><b>${i + 1}</b></div><div class="nm">${esc(p.name)}</div><div class="sc">${fmt(p.score)}</div></div>`).join("");
+    if (ranked[0]?.id === v.you && ranked.length > 1) { confetti(); sfx.win(); }
+    else sfx.go();
+    if (g.daily) finishDaily(P(v.you)?.score || 0, g.daily);
+  }
+  $("podiumTitle").textContent = g.daily ? `Daily Stump #${g.daily}` : ranked[0] ? `${ranked[0].name} wins!` : "Final scores";
+  renderScores($("finalScores"), false);
+  $("bestList").innerHTML = g.best.length ? g.best.map((b) => `<li><b>“${esc(b.text)}”</b>${esc(P(b.pid)?.name || "?")} · ${esc(b.q)}</li>`).join("") : `<li class="note">No lone deep cuts this game.</li>`;
+  const host = isHost() && v.kind !== "quick";
+  $("againBtn").hidden = !host || !!g.daily;
+  $("toLobbyBtn").hidden = !host || !!g.daily || kindNow === "solo";
+  $("shareBtn").hidden = !g.daily;
+  document.querySelector(".podium-grid .chatbox").hidden = !!g.daily;
+  $("podiumNote").textContent = v.kind === "quick" ? (v.startsIn ? `Next game in ${Math.ceil(v.startsIn / 1000)}s` : "") : g.daily ? "Come back tomorrow for a new one." : host ? "" : "Waiting for the host…";
+}
+$("againBtn").onclick = () => send({ t: "again" });
+$("toLobbyBtn").onclick = () => send({ t: "lobby" });
+
+/* ---------- daily ---------- */
+
+function shareText(d) {
+  const lines = d.log.map((r, i) => `${["🌲", "🔒", "💥"][i] || "🌲"} ${(r?.tiers || []).slice(0, 8).map((t) => TIER_EMOJI[t]).join("") || "🌚"} ${fmt(r?.pts)}`);
+  return `Stumpr Daily #${d.day} 🌳 ${fmt(d.score)}\n${lines.join("\n")}\nstumpr.party`;
+}
+function finishDaily(score, n) {
+  const d = { day: n, score, log: dailyLog };
+  store(localStorage, "stumpr.daily." + n, JSON.stringify(d));
+  $("stage").innerHTML = `<div class="card daily-sum"><div>Your score</div><div class="big">${fmt(score)}</div><pre style="font:inherit;white-space:pre-wrap;margin:10px 0 0">${esc(shareText(d))}</pre></div>`;
+}
+async function share(d) {
+  const text = shareText(d);
+  try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast("Copied! Paste it anywhere."); } } catch {}
+}
+$("shareBtn").onclick = () => share(JSON.parse(store(localStorage, "stumpr.daily." + day)));
+function showDailyDone(d) {
+  modal(`<h2>Daily Stump #${d.day}</h2><p>You already played today's. New one at midnight UTC.</p><div class="daily-sum"><div class="big">${fmt(d.score)}</div></div><pre style="font:inherit;white-space:pre-wrap">${esc(shareText(d))}</pre><button class="btn go" id="dShare" type="button" style="width:100%">Share</button>`);
+  $("dShare").onclick = () => share(d);
+}
+
+/* ---------- the clock ---------- */
+
+function frame() {
+  requestAnimationFrame(frame);
+  if (!view) return;
+  const left = Math.max(0, endsAt - performance.now());
+  const s = Math.ceil(left / 1000);
+  if (view.phase === "intro") $("introCount").textContent = s;
+  if (view.phase === "play" || view.phase === "intro") {
+    $("timerBar").style.transform = `scaleX(${span ? left / span : 0})`;
+    const hurry = view.phase === "play" && left < 6000;
+    $("timerBar").parentElement.classList.toggle("hurry", hurry);
+    $("timeLeft").textContent = s; $("timeLeft").classList.toggle("hurry", hurry);
+    if (hurry && s !== lastTick && s > 0) { lastTick = s; sfx.tick(); }
+  }
+  if (view.phase === "lobby" && view.kind === "quick" && startsAt) $("lobbyNote").textContent = `Quick play starts in ${Math.max(0, Math.ceil((startsAt - performance.now()) / 1000))}s. Bots fill empty seats.`;
+  if (view.phase === "podium" && view.kind === "quick" && startsAt) $("podiumNote").textContent = `Next game in ${Math.max(0, Math.ceil((startsAt - performance.now()) / 1000))}s`;
+}
+requestAnimationFrame(frame);
+
+/* ---------- start-up ---------- */
+
+for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {} }, { once: true, capture: true });
+
+const joinCode = (params.get("r") || "").toUpperCase();
+if (/^[A-Z]{5,6}$/.test(joinCode)) {
+  if ($("name").value.trim()) goServer(async () => joinCode, false);
+  else { $("code").value = joinCode; $("name").focus(); toast("Pick a name, then press Join."); }
+}
