@@ -1,0 +1,188 @@
+/* 8-bit layer: square everything, pixel fonts, chunky notched borders, bevelled buttons. Loaded after style.css. */
+:root {
+  --ink: #1a0b2e; --paper: #fff6e0; --paper2: #ece0ff;
+  --ring: 0 -4px 0 var(--ink), 0 4px 0 var(--ink), -4px 0 0 var(--ink), 4px 0 0 var(--ink);
+  --drop: 8px 8px 0 rgba(10, 0, 30, .55);
+  --shadow: var(--ring), var(--drop);
+}
+*, *::before, *::after { border-radius: 0 !important; }
+html { image-rendering: pixelated; }
+body {
+  font-family: "Pixelify Sans", monospace; font-weight: 500; font-size: 18px;
+  background-color: #241052;
+  background-image:
+    radial-gradient(#ffffff55 1px, transparent 1.5px),
+    radial-gradient(#ffd23f44 1px, transparent 1.5px),
+    linear-gradient(#2b1166, #1a0a40 70%, #120630);
+  background-size: 64px 64px, 96px 96px, 100% 100%;
+  background-position: 0 0, 32px 40px, 0 0;
+  background-attachment: fixed;
+}
+/* scanlines and a checkerboard stage floor */
+body::before {
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .16) 0 2px, transparent 2px 4px) !important;
+  animation: none !important; z-index: 40 !important; opacity: .5;
+}
+body::after {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 64px; z-index: -1; pointer-events: none;
+  background: conic-gradient(#3a1a80 25%, #2a115f 0 50%, #3a1a80 0 75%, #2a115f 0) 0 0 / 32px 32px;
+  border-top: 4px solid #ff4f9a; box-shadow: 0 -4px 0 #ffd23f;
+}
+#sky i { font-family: "Press Start 2P", monospace; opacity: .09; animation-timing-function: steps(6) !important; }
+
+h1, h2, h3, .btn, .badge, .roomcode b, .myscore, .count, .time, .intro-type, .prompt-q, .tier b, .award small, .topthree h3, .ach-btn { font-family: "Press Start 2P", monospace; letter-spacing: 0; }
+h2 { font-size: 14px; line-height: 1.4; }
+.note { font-size: 15px; }
+
+/* boxes: a 4px ink ring with notched corners, and a hard drop shadow */
+.card, .modal-card, .award, .top, .group, .who, .rounds div, .tier, .ach, .roomlist button, .roomcode, .myscore, .toast, .say, .daily-sum {
+  box-shadow: var(--ring), var(--drop); border: 0;
+}
+.card { margin: 4px; }
+.who { box-shadow: var(--ring); }
+.crowd { gap: 14px; padding: 22px 4px 4px; }
+.crowd.mini .who { box-shadow: 0 -3px 0 #ffffff33, 0 3px 0 #ffffff33, -3px 0 0 #ffffff33, 3px 0 0 #ffffff33; }
+.rounds div, .tier, .ach, .roomlist button { box-shadow: var(--ring); margin: 4px; }
+.roomcode, .myscore { background: var(--ink); box-shadow: 0 -4px 0 #ffd23f, 0 4px 0 #ffd23f, -4px 0 0 #ffd23f, 4px 0 0 #ffd23f; }
+.myscore { font-size: 16px; padding: 10px 14px; color: #ffd23f; }
+.roomcode b { font-size: 18px; color: #ffd23f; }
+
+/* buttons: flat colour, light top-left and dark bottom-right bevel */
+.btn {
+  font-size: 13px; line-height: 1.5; padding: 14px 16px; margin: 4px;
+  box-shadow: var(--ring), inset -4px -4px 0 rgba(0, 0, 0, .28), inset 4px 4px 0 rgba(255, 255, 255, .55), 6px 6px 0 rgba(10, 0, 30, .55);
+  transition: none;
+}
+.btn:hover { filter: brightness(1.08); }
+.btn:active { transform: translate(4px, 4px); box-shadow: var(--ring), inset 4px 4px 0 rgba(0, 0, 0, .28), inset -4px -4px 0 rgba(255, 255, 255, .4); }
+.btn small { font-family: "Pixelify Sans", monospace; font-size: 13px; margin-top: 4px; }
+.btn.big { font-size: 20px; padding: 18px; width: calc(100% - 8px); }
+.btn.small { font-size: 11px; padding: 10px 12px; box-shadow: var(--ring), inset -3px -3px 0 rgba(0, 0, 0, .28), inset 3px 3px 0 rgba(255, 255, 255, .55), 4px 4px 0 rgba(10, 0, 30, .55); }
+.btn.go { --c: #ffd23f; }
+.btn.daily { --c: #5ef0a8; }
+.btn.ghost { --c: #4a2a96; color: #fff; }
+.card .btn.ghost { --c: #e3d6fa; color: var(--ink); }
+.start .row2, .start .join { gap: 8px; }
+
+input, select {
+  border: 0; box-shadow: var(--ring), inset 4px 4px 0 #e3d6fa; margin: 4px; width: calc(100% - 8px);
+  font-family: "Pixelify Sans", monospace; font-size: 19px; background: #fff;
+}
+input:focus, select:focus { box-shadow: 0 -4px 0 #ff4f9a, 0 4px 0 #ff4f9a, -4px 0 0 #ff4f9a, 4px 0 0 #ff4f9a, inset 4px 4px 0 #ffe0ef; }
+.join input { font-family: "Press Start 2P", monospace; font-size: 16px; letter-spacing: 6px; }
+.ans input { font-size: 24px; box-shadow: 0 -4px 0 var(--ink), 0 4px 0 var(--ink), -4px 0 0 var(--ink), 4px 0 0 var(--ink), 8px 8px 0 rgba(10, 0, 30, .55); }
+.ans .btn { font-size: 16px; }
+
+/* logo */
+.logo h1 { font-size: clamp(34px, 8.5vw, 72px); letter-spacing: 2px; color: #fff; text-shadow: 4px 4px 0 #ff4f9a, 8px 8px 0 var(--ink); line-height: 1.2; }
+.logo .stumpy { width: 88px; height: 97px; animation: hop 1.2s steps(2) infinite; }
+@keyframes hop { 50% { transform: translateY(-6px); } }
+.tag { font-size: 22px; }
+.tag b { color: #ffd23f; }
+.live i { background: #5ef0a8; animation: blink 1s steps(1) infinite; box-shadow: none; }
+@keyframes blink { 50% { opacity: .2; } }
+
+/* characters stay crisp */
+.stumpy { image-rendering: pixelated; }
+.me-avatar { background: #ece0ff; box-shadow: var(--ring); margin: 4px; }
+
+/* tiers and chips */
+.tier { font-size: 14px; padding: 8px 10px; }
+.tier b { font-size: 10px; margin-bottom: 4px; }
+.chip { box-shadow: var(--ring) !important; margin: 4px; font-size: 17px; }
+.chip.no { background: #3a2470; color: #ffb3c8; }
+.chip em { font-family: "Press Start 2P", monospace; font-size: 8px; letter-spacing: 0; }
+.chip .cp { font-family: "Press Start 2P", monospace; font-size: 11px; }
+.chip.new { animation: pop .3s steps(3); }
+.t4, .chip.t4, .top.t4, .group.t4 { background: #ffd23f !important; color: var(--ink) !important; }
+
+/* prompt card: marquee bulbs */
+.prompt { outline: 4px dashed #ffd23f; outline-offset: 10px; animation: bulbs .6s steps(1) infinite; }
+.prompt-q { font-size: clamp(18px, 3.6vw, 30px); line-height: 1.4; }
+.prompt-q.small { font-size: clamp(14px, 2.6vw, 20px); }
+.prompt-cat { font-family: "Press Start 2P", monospace; font-size: 9px; letter-spacing: 1px; }
+.time { font-size: 18px; color: #7a4dff; }
+.prompt-letter { font-family: "Press Start 2P", monospace; font-size: 12px; padding: 8px 12px; }
+.rcat { font-family: "Press Start 2P", monospace; font-size: 9px; letter-spacing: 1px; margin-bottom: 8px; }
+
+/* timer: chunky segments */
+.timer { height: 16px; background: var(--ink); box-shadow: var(--ring); margin: 4px 4px 20px; }
+.timer i { background: repeating-linear-gradient(90deg, #5ef0a8 0 12px, #2fbf7c 12px 16px); }
+.timer.hurry i { background: repeating-linear-gradient(90deg, #ff4f9a 0 12px, #c92a6e 12px 16px); }
+
+/* intro */
+.intro-type { font-size: clamp(22px, 5vw, 44px); line-height: 1.4; text-shadow: 4px 4px 0 var(--ink); }
+.intro-note { font-size: 20px; }
+.intro-letter { font-family: "Press Start 2P", monospace; font-size: 90px; text-shadow: 6px 6px 0 #ff4f9a, 12px 12px 0 var(--ink); }
+.count { font-size: 48px; text-shadow: 4px 4px 0 var(--ink); }
+.intro-type, .count, .award, .top, .group, .bonus span { animation-timing-function: steps(4) !important; }
+
+/* top bar */
+.badge { font-size: 10px; padding: 8px 10px; background: #ffd23f; box-shadow: var(--ring); }
+.roundinfo { font-family: "Press Start 2P", monospace; font-size: 11px; gap: 14px; }
+
+/* player cards and counters */
+.bubble { font-family: "Press Start 2P", monospace; font-size: 10px; box-shadow: 0 -2px 0 var(--ink), 0 2px 0 var(--ink), -2px 0 0 var(--ink), 2px 0 0 var(--ink); }
+.who .nm { font-size: 15px; font-weight: 700; }
+.who.me { outline: none; box-shadow: 0 -4px 0 #ffd23f, 0 4px 0 #ffd23f, -4px 0 0 #ffd23f, 4px 0 0 #ffd23f; }
+.who .kick { box-shadow: 0 0 0 2px var(--ink); }
+.who.empty { border: 0; background: repeating-linear-gradient(45deg, transparent 0 6px, #e3d6fa 6px 8px); box-shadow: var(--ring); }
+
+/* reveal */
+.group .gt { font-size: 13px; line-height: 1.5; }
+.group .pts, .top .tt b { font-size: 14px; }
+.top.first .tt b { font-size: 18px; }
+.top .tt b { line-height: 1.5; }
+.top .tt em, .award small { font-size: 8px; }
+.bonus span { font-family: "Press Start 2P", monospace; font-size: 11px; line-height: 1.6; padding: 10px 14px; background: #ffd23f !important; box-shadow: var(--ring); }
+.group.mine, .top.mine { outline: none; box-shadow: 0 -4px 0 #fff, 0 4px 0 #fff, -4px 0 0 #fff, 4px 0 0 #fff, var(--drop); }
+.awards { gap: 18px; }
+.award { margin: 4px; }
+.missed .chips span { box-shadow: 0 -2px 0 var(--ink), 0 2px 0 var(--ink), -2px 0 0 var(--ink), 2px 0 0 var(--ink); margin: 2px; }
+.scores li.me { background: #fff0a8; }
+@keyframes glow { to { filter: brightness(1.15); } }
+
+/* podium */
+.step .block { box-shadow: var(--ring), var(--drop); }
+.step .block b { font-family: "Press Start 2P", monospace; font-size: 28px; }
+.step .nm { font-family: "Press Start 2P", monospace; font-size: 11px; margin-top: 14px; }
+.daily-sum .big { font-family: "Press Start 2P", monospace; font-size: 40px; text-shadow: 4px 4px 0 var(--ink); }
+
+/* popups */
+.modal { backdrop-filter: none; background: rgba(15, 5, 40, .75); }
+.modal-card { animation: pop .25s steps(3); }
+.picker button, .swatches button { box-shadow: var(--ring); border: 0; margin: 4px; }
+.picker button.on, .swatches button.on { box-shadow: 0 -4px 0 #ff4f9a, 0 4px 0 #ff4f9a, -4px 0 0 #ff4f9a, 4px 0 0 #ff4f9a; }
+.swatches { gap: 10px; }
+.toast { font-family: "Press Start 2P", monospace; font-size: 11px; line-height: 1.6; background: var(--ink); color: #ffd23f; box-shadow: 0 -4px 0 #ffd23f, 0 4px 0 #ffd23f, -4px 0 0 #ffd23f, 4px 0 0 #ffd23f; transition: opacity .1s; }
+.say { font-size: 13px; box-shadow: var(--ring); }
+.say::after { display: none; }
+.ach-btn { font-size: 11px; background: #4a2a96; box-shadow: var(--ring), 6px 6px 0 rgba(10, 0, 30, .55); padding: 12px 16px; }
+.ach-btn b { box-shadow: 0 0 0 2px var(--ink); }
+.ach i { height: 8px; box-shadow: 0 0 0 2px var(--ink); }
+#fx .float { font-family: "Press Start 2P", monospace; font-size: 18px; text-shadow: 3px 3px 0 var(--ink); animation-timing-function: steps(6); }
+#fx .float.f4 { font-size: 24px; }
+#fx i { width: 10px; height: 10px; }
+
+@media (max-width: 820px) {
+  .btn.big { font-size: 16px; }
+  .prompt-q { font-size: 18px; }
+}
+
+/* fixes after a look */
+.start { margin: 4px auto 30px; }
+.how { margin: 4px auto; }
+body::before { opacity: .28; }
+.tier, .scores .sc, .step .sc, .potential, .award em, .bubble, .live span, #mineCount, .myscore, .nextNote { font-family: "Press Start 2P", monospace; }
+.tier { font-size: 10px; line-height: 1.7; }
+.scores li { font-size: 16px; }
+.scores .sc { font-size: 11px; }
+.scores .sc small { font-size: 9px; margin-top: 3px; }
+.potential { font-size: 9px; line-height: 1.6; }
+#mineCount { font-size: 10px; }
+.award em { font-size: 9px; line-height: 1.6; margin-top: 3px; }
+.step .sc { font-size: 10px; margin-top: 6px; }
+.live { font-size: 15px; }
+.live span { font-size: 10px; line-height: 1.6; }
+#podium .topbar { justify-content: flex-start; gap: 24px; }
+#podium .roundinfo { font-size: clamp(14px, 3vw, 24px); color: #ffd23f; text-shadow: 3px 3px 0 var(--ink); }
