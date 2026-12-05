@@ -311,3 +311,22 @@ body.solo-daily .podium-grid { grid-template-columns: 1fr; max-width: 640px; mar
 .group .gm { display: flex; justify-content: space-between; font-size: 12px; }
 .group .pts { font-family: "Press Start 2P", monospace; font-size: 11px; }
 @media (max-width: 620px) { .topthree .top { order: 0 !important; } .topthree { grid-template-columns: 1fr; } .topthree .top, .topthree .top.first { min-height: 0; } }
+
+/* ---------- v8: calmer round results ---------- */
+.award.brain { background: #ffd23f; }
+.awards { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+/* everything below the top three: slim one-line rows, tier shown as a colour stripe */
+.groups { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.group { display: grid !important; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 6px 10px 6px 14px; min-height: 0; background: var(--paper) !important; color: var(--ink) !important; position: relative; }
+.group::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--tc, #9a8bbb); }
+.group.t0 { --tc: #9a8bbb; } .group.t1 { --tc: #3ddc97; } .group.t2 { --tc: #38b6ff; } .group.t3 { --tc: #9b6bff; } .group.t4 { --tc: #ffd23f; }
+.group.mine { outline: 3px solid #ffd23f; outline-offset: -3px; }
+.group .gt { font-size: 15px; }
+.group .faces { display: flex; gap: 1px; }
+.group .faces .stumpy { width: 18px; height: 20px; }
+.group .gm { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-size: 10px; color: #7d6f99; }
+.group .pts { font-size: 10px; color: var(--ink); }
+/* scores: compact, no big empty chat under it */
+.reveal-side .scores li { font-size: 14px; padding: 2px 0; }
+.reveal-side .scores .stumpy { width: 24px; height: 26px; }
+.reveal-side .chatbox .chat { height: 110px; }

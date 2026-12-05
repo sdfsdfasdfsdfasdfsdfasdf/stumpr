@@ -1,7 +1,7 @@
 import { Room, freshState, dailyNumber, LOOKS } from "./shared/room.js";
 import { PACKS, TIERS } from "./shared/prompts.js";
-import { stumpy, COLORS, TOPS } from "./avatar.js?v=7";
-import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=7";
+import { stumpy, COLORS, TOPS } from "./avatar.js?v=8";
+import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=8";
 
 const params = new URLSearchParams(location.search);
 const API = params.get("api") || "https://api.stumpr.party";
@@ -479,11 +479,13 @@ function renderReveal() {
   const v = view, g = v.game, r = g.result;
   $("revealQ").innerHTML = `<small class="rcat">${esc(r.cat || g.cat || "")}</small>${esc(g.q)}${g.letter ? ` (${g.letter})` : ""}`;
   const bp = r.bonus && P(r.bonus.pid);
-  $("bonus").innerHTML = r.bonus ? `<span>🧠 Big Brain: ${g.daily ? "" : esc(bp?.name) + " with "}“${esc(r.bonus.text)}” +${fmt(r.bonus.pts)}</span>` : "";
+  // the Daily keeps a banner (it has no trophy row); everywhere else Big Brain is a trophy card
+  $("bonus").innerHTML = r.bonus && g.daily ? `<span>🧠 Big Brain: “${esc(r.bonus.text)}” +${fmt(r.bonus.pts)}</span>` : "";
+  const brain = r.bonus && !g.daily ? `<div class="award brain"><span class="ai">🧠</span><div><small>Big Brain</small><b>${stumpy(bp?.look, "wow")} ${esc(bp?.name)}</b><em>“${esc(r.bonus.text)}” +${fmt(r.bonus.pts)}</em></div></div>` : "";
   const hive = g.type === "hive";
   const daily = !!g.daily;
   // trophies for the round
-  $("awards").innerHTML = (r.awards || []).map((a, i) => `<div class="award" style="animation-delay:${0.3 + i * 0.15}s"><span class="ai">${a.icon}</span><div><small>${esc(a.title)}</small><b>${a.pids.length > 1 ? `<span class="heads">${a.pids.slice(0, 6).map((id) => stumpy(P(id)?.look, "sad")).join("")}</span>` : `${stumpy(P(a.pids[0])?.look, "wow")} ${esc(P(a.pids[0])?.name)}`}</b><em>${esc(a.text)}</em></div></div>`).join("");
+  $("awards").innerHTML = brain + (r.awards || []).map((a, i) => `<div class="award" style="animation-delay:${0.3 + i * 0.15}s"><span class="ai">${a.icon}</span><div><small>${esc(a.title)}</small><b>${a.pids.length > 1 ? `<span class="heads">${a.pids.slice(0, 6).map((id) => stumpy(P(id)?.look, "sad")).join("")}</span>` : `${stumpy(P(a.pids[0])?.look, "wow")} ${esc(P(a.pids[0])?.name)}`}</b><em>${esc(a.text)}</em></div></div>`).join("");
   // the three best answers get a podium of their own
   const best = hive ? [] : r.groups.filter((gr) => gr.each > 0).slice(0, 3);
   $("topThree").innerHTML = best.length ? `<h3>${daily ? "Your best answers" : "Best answers"}</h3>` + best.map((gr, i) => `<div class="top t${gr.tier} ${i === 0 ? "first" : ""} ${gr.pids.includes(v.you) ? "mine" : ""}" style="animation-delay:${i * 0.18}s">
