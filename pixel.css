@@ -186,3 +186,31 @@ body::before { opacity: .28; }
 .live span { font-size: 10px; line-height: 1.6; }
 #podium .topbar { justify-content: flex-start; gap: 24px; }
 #podium .roundinfo { font-size: clamp(14px, 3vw, 24px); color: #ffd23f; text-shadow: 3px 3px 0 var(--ink); }
+
+/* ---------- Daily Stump: a one-player run, not a room ---------- */
+.runcard { display: none; }
+body.solo-daily .runcard { display: block; }
+body.solo-daily #playPlayers, body.solo-daily .reveal-side .multi, body.solo-daily .reveal-side .chatbox,
+body.solo-daily #awards, body.solo-daily .group .faces, body.solo-daily .top .who2,
+body.solo-daily .podium-grid .multi, body.solo-daily #nextNote { display: none !important; }
+body.solo-daily .podium-grid { grid-template-columns: 1fr; max-width: 640px; margin: 0 auto; }
+#runPlay { margin-top: 16px; }
+.run { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
+.rs { background: var(--paper2); padding: 8px 6px; text-align: center; box-shadow: 0 0 0 3px var(--ink); opacity: .55; }
+.rs.done { opacity: 1; background: #fff; }
+.rs.cur { opacity: 1; background: var(--amber); }
+.rs small { display: block; font-size: 13px; }
+.rs b { display: block; font-family: "Press Start 2P", monospace; font-size: 12px; margin: 6px 0 4px; }
+.rs span { display: block; font-size: 13px; min-height: 1.2em; }
+.run-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; font-size: 16px; }
+.run-total b { font-family: "Press Start 2P", monospace; font-size: 13px; }
+.daily-sum { max-width: 640px; margin: 0 auto 16px; }
+.ds-top { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.ds-top .streak { background: var(--berry); color: #fff; padding: 2px 10px; box-shadow: 0 0 0 3px var(--ink); }
+.daily-sum .big { margin: 12px 0 16px; }
+.ds-rounds { list-style: none; margin: 0; padding: 0; text-align: left; display: grid; gap: 6px; }
+.ds-rounds li { display: grid; grid-template-columns: 22px 1fr auto auto; gap: 10px; align-items: center; background: var(--paper2); padding: 6px 10px; font-size: 15px; }
+.ds-rounds small { font-family: "Press Start 2P", monospace; font-size: 10px; }
+.ds-rounds .q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-rounds b { font-family: "Press Start 2P", monospace; font-size: 11px; }
+.ds-next { margin-top: 14px; font-size: 15px; }

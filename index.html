@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
-<link rel="stylesheet" href="pixel.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="pixel.css?v=5">
 </head>
 <body>
 <div id="sky" aria-hidden="true"></div>
@@ -137,6 +137,7 @@
       <button id="doneBtn" class="btn small ghost" type="button">I'm out of ideas</button>
     </div>
     <div class="crowd mini" id="playPlayers"></div>
+    <section class="card runcard" id="runPlay"></section>
   </section>
 
   <section id="revealView" class="reveal">
@@ -151,7 +152,8 @@
       <div class="missed card" id="missed"></div>
     </div>
     <div class="reveal-side">
-      <section class="card"><h2>Scores</h2><ol id="scores" class="scores"></ol></section>
+      <section class="card runcard" id="runReveal"></section>
+      <section class="card multi"><h2>Scores</h2><ol id="scores" class="scores"></ol></section>
       <section class="card chatbox"><div class="chat" data-chat></div><form class="chatform" data-chatform><input maxlength="120" placeholder="gg…"><button class="btn small" type="submit">Send</button></form></section>
     </div>
     <div class="reveal-foot"><button id="nextBtn" class="btn go" type="button">Next round</button><span id="nextNote" class="note"></span></div>
@@ -166,8 +168,8 @@
   </div>
   <div class="stage" id="stage"></div>
   <div class="podium-grid">
-    <section class="card"><h2>Everyone</h2><ol id="finalScores" class="scores"></ol></section>
-    <section class="card"><h2>Big Brain moments</h2><ul id="bestList" class="best"></ul></section>
+    <section class="card multi"><h2>Everyone</h2><ol id="finalScores" class="scores"></ol></section>
+    <section class="card"><h2 id="bestTitle">Big Brain moments</h2><ul id="bestList" class="best"></ul></section>
     <section class="card chatbox"><h2>Chat</h2><div class="chat" data-chat></div><form class="chatform" data-chatform><input maxlength="120" placeholder="gg…"><button class="btn small" type="submit">Send</button></form></section>
   </div>
   <div class="podium-foot">
@@ -188,6 +190,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="fx" aria-hidden="true"></div>
 
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
