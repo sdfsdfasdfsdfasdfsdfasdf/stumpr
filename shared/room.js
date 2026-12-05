@@ -9,7 +9,7 @@ const QUICK_SIZE = 4;
 const SOLO_BOTS = 3;
 const BOT_NAMES = ["Milo", "Juno", "Pixel", "Ziggy", "Nova", "Bean", "Waffles", "Taco", "Echo", "Rex", "Luna", "Mochi", "Biscuit", "Noodle", "Sprocket", "Kiwi", "Dot", "Banjo"];
 const T = { intro: 3000, hive: 25000, revealBase: 7000, revealEach: 450, revealMax: 22000, quickStart: 15000, quickAgain: 25000, lobbyGrace: 20000, empty: 90000 };
-const MAX_ANSWERS = 40, HIVE_ANSWERS = 3, BONUS = 500;
+const MAX_ANSWERS = 40, HIVE_ANSWERS = 3, BONUS = 1000;
 export const TYPES = {
   classic: { name: "Stump them", note: "Rare answers score big. Shared answers split the points.", mult: 1 },
   letter: { name: "Letter Lock", note: "Every answer must start with the letter. Points ×1.5.", mult: 1.5 },
@@ -257,7 +257,7 @@ export class Room {
     for (const gr of list) {
       if (r.type === "hive") {
         gr.base = 0;
-        gr.each = Math.min(5, gr.pids.length - 1) * 200;
+        gr.each = Math.min(5, gr.pids.length - 1) * 1000;
       } else {
         gr.base = Math.round(TIERS[gr.tier].pts * mult);
         gr.each = Math.round(gr.base / gr.pids.length);
@@ -283,7 +283,23 @@ export class Room {
     const commonMissed = [];
     for (let i = 0; i < n && commonMissed.length < 2; i++) if (fits(i)) commonMissed.push(i);
     for (const p of s.players) { p.last = per[p.id] || 0; p.score += p.last; }
+    // little trophies for the round
+    const awards = [];
+    const valid = {}, lone = {}, first = {};
+    for (const gr of list) for (const pid of gr.pids) { valid[pid] = (valid[pid] || 0) + 1; if (gr.pids.length === 1) lone[pid] = (lone[pid] || 0) + 1; }
+    for (const [pid, mine] of Object.entries(g.answers)) { const a = mine.find((x) => x.k >= 0 && !x.bad); if (a) first[pid] = a.at; }
+    const top = (obj, min) => { const e = Object.entries(obj).filter(([, v]) => v >= min).sort((a, b) => b[1] - a[1]); return e.length && (!e[1] || e[1][1] < e[0][1]) ? e[0] : null; };
+    const crowd = [...list].sort((a, b) => b.pids.length - a.pids.length)[0];
+    if (crowd && crowd.pids.length >= 2) awards.push({ id: "herd", icon: "🐑", title: "Great minds", text: `“${crowd.text}” ×${crowd.pids.length}`, pids: crowd.pids });
+    const wolf = r.type !== "hive" && top(lone, 2);
+    if (wolf) awards.push({ id: "wolf", icon: "🐺", title: "Lone wolf", text: `${wolf[1]} answers nobody else had`, pids: [wolf[0]] });
+    const machine = top(valid, 4);
+    if (machine) awards.push({ id: "machine", icon: "⌨️", title: "Answer machine", text: `${machine[1]} answers that counted`, pids: [machine[0]] });
+    const quick = Object.entries(first).sort((a, b) => a[1] - b[1])[0];
+    if (quick && Object.keys(first).length > 1) awards.push({ id: "quick", icon: "⚡", title: "Quick draw", text: `first answer in ${(Math.max(0, quick[1]) / 1000).toFixed(1)}s`, pids: [quick[0]] });
     g.result = {
+      awards,
+      cat: PACKS[prompt.pack]?.name || "",
       groups: list.map((gr) => ({ text: gr.text, tier: gr.tier, pids: gr.pids, each: gr.each, base: gr.base, typed: gr.typed })),
       wrong: wrong.slice(0, 60), per, bonus,
       missed: missed.sort((a, b) => b - a).map((i) => ({ text: prompt.answers[i][0], tier: tierOf(i, n) })),
@@ -469,7 +485,14 @@ export class Room {
       v.game.limit = r.type === "hive" ? HIVE_ANSWERS : MAX_ANSWERS;
       v.game.span = s.phase === "intro" ? T.intro : s.phase === "play" ? this.playTime() : 0;
       if (s.phase !== "intro") v.game.q = prompt.q;
-      v.game.mine = (g.answers[id] || []).map((a) => ({ t: a.t, ok: a.k >= 0 && !a.bad, bad: a.bad || (a.k < 0 ? "unknown" : null), as: a.k >= 0 ? prompt.answers[a.k][0] : null }));
+      const n = prompt.answers.length, mult = TYPES[r.type].mult, hive = r.type === "hive";
+      v.game.cat = PACKS[prompt.pack]?.name || "";
+      // rarity and points show the moment an answer lands (before any splitting); Hivemind keeps them hidden
+      v.game.mine = (g.answers[id] || []).map((a) => {
+        const ok = a.k >= 0 && !a.bad;
+        const tier = ok && !hive ? tierOf(a.k, n) : null;
+        return { t: a.t, ok, bad: a.bad || (a.k < 0 ? "unknown" : null), as: a.k >= 0 ? prompt.answers[a.k][0] : null, tier, pts: tier === null ? 0 : Math.round(TIERS[tier].pts * mult) };
+      });
       if (s.phase === "reveal") v.game.result = g.result;
     }
     if (s.phase === "podium") v.game.history = g.rounds.map((x) => PROMPT_BY_ID[x.pid].q);

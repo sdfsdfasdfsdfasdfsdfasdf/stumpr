@@ -1,6 +1,7 @@
 import { Room, freshState, dailyNumber, LOOKS } from "./shared/room.js";
 import { PACKS, TIERS } from "./shared/prompts.js";
-import { stumpy, COLORS, TOPS } from "./avatar.js?v=2";
+import { stumpy, COLORS, TOPS } from "./avatar.js?v=3";
+import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=3";
 
 const params = new URLSearchParams(location.search);
 const API = params.get("api") || "https://api.stumpr.party";
@@ -13,7 +14,7 @@ const store = (s, k, v) => { try { if (v === undefined) return s.getItem(k); s.s
 const TIER_EMOJI = ["⬜", "🟩", "🟦", "🟪", "🟨"];
 
 const token = store(localStorage, "stumpr.token") || (() => { const t = crypto.getRandomValues(new Uint32Array(4)).join("-"); store(localStorage, "stumpr.token", t); return t; })();
-let look = (() => { try { const l = JSON.parse(store(localStorage, "stumpr.look")); if (l && l.c >= 0 && l.t >= 0) return l; } catch {} return { c: Math.floor(Math.random() * LOOKS.colors), t: Math.floor(Math.random() * LOOKS.tops) }; })();
+let look = (() => { try { const l = JSON.parse(store(localStorage, "stumpr.look")); if (l && l.c >= 0 && l.t >= 0) return l; } catch {} return { c: Math.floor(Math.random() * 6), t: [0, 1, 3, 8][Math.floor(Math.random() * 4)] }; })();
 store(localStorage, "stumpr.look", JSON.stringify(look));
 
 /* ---------- little things ---------- */
@@ -45,10 +46,10 @@ function confetti(n = 120) {
   }
 }
 
-function floatText(text, el) {
+function floatText(text, el, cls = "") {
   const r = el.getBoundingClientRect();
   const f = document.createElement("div");
-  f.className = "float"; f.textContent = text;
+  f.className = "float " + cls; f.textContent = text;
   f.style.left = r.left + r.width / 2 - 30 + "px"; f.style.top = r.top + "px";
   $("fx").append(f); setTimeout(() => f.remove(), 1200);
 }
@@ -146,7 +147,7 @@ drawMe();
 
 $("tierLegend").innerHTML = TIERS.map((t, i) => `<div class="tier t${i}"><b>${t.name}</b>${fmt(t.pts)}</div>`).join("") + `<div class="tier" style="background:#5e4f80">Shared by 3<b>÷ 3</b></div>`;
 const day = dailyNumber(Date.now());
-$("dailyNo").textContent = `#${day}` + (store(localStorage, "stumpr.daily." + day) ? " · played ✓" : "");
+$("dailyNo").textContent = `#${day}` + (store(localStorage, "stumpr.daily." + day) ? " · played ✓" : "") + (stats().streak > 1 && stats().lastDaily >= day - 1 ? ` · 🔥${stats().streak}` : "");
 
 function needName() {
   if ($("name").value.trim()) return false;
@@ -161,7 +162,7 @@ async function api(path) {
 
 function enter(l, kind) {
   if (link) link.close();
-  link = l; kindNow = kind; view = null; prev = null;
+  link = l; kindNow = kind; view = null; prev = null; bubbleN = null;
 }
 
 async function goServer(getCode, create) {
@@ -225,18 +226,53 @@ addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
 
 function customise() {
   const draw = () => {
+    const lockC = (i) => lockFor("c", i), lockT = (i) => lockFor("t", i);
     modal(`<h2>Your look</h2><div class="preview">${stumpy(look, "wow")}</div>
-      <b>Colour</b><div class="swatches">${COLORS.map((c, i) => `<button style="background:${c}" data-c="${i}" class="${i === look.c ? "on" : ""}" aria-label="Colour ${i + 1}"></button>`).join("")}</div>
-      <b>Top</b><div class="picker">${TOPS.map((n, i) => `<button data-t="${i}" class="${i === look.t ? "on" : ""}" title="${n}">${stumpy({ c: look.c, t: i })}</button>`).join("")}</div>
+      <b>Colour</b><div class="swatches">${COLORS.map((c, i) => `<button style="background:${c}" data-c="${i}" class="${i === look.c ? "on" : ""} ${lockC(i) ? "locked" : ""}" title="${lockC(i) ? "🔒 " + esc(lockC(i).how) : "Colour"}" aria-label="Colour ${i + 1}${lockC(i) ? ", locked" : ""}"></button>`).join("")}</div>
+      <b>Top</b><div class="picker">${TOPS.map((n, i) => `<button data-t="${i}" class="${i === look.t ? "on" : ""} ${lockT(i) ? "locked" : ""}" title="${lockT(i) ? "🔒 " + esc(lockT(i).how) : n}">${stumpy({ c: look.c, t: i })}${lockT(i) ? `<span class="lock">🔒</span>` : ""}</button>`).join("")}</div>
+      <p class="note">🔒 Locked pieces unlock with achievements. Tap one to see how.</p>
       <button class="btn go" id="lookDone" type="button" style="width:100%">Looking good</button>`);
-    $$("#modalBody [data-c]").forEach((b) => (b.onclick = () => { look = { ...look, c: +b.dataset.c }; save(); draw(); }));
-    $$("#modalBody [data-t]").forEach((b) => (b.onclick = () => { look = { ...look, t: +b.dataset.t }; save(); draw(); }));
+    $$("#modalBody [data-c]").forEach((b) => (b.onclick = () => { const l = lockC(+b.dataset.c); if (l) return toast(`🔒 ${l.name}: ${l.how}`); look = { ...look, c: +b.dataset.c }; save(); draw(); }));
+    $$("#modalBody [data-t]").forEach((b) => (b.onclick = () => { const l = lockT(+b.dataset.t); if (l) return toast(`🔒 ${l.name}: ${l.how}`); look = { ...look, t: +b.dataset.t }; save(); draw(); }));
     $("lookDone").onclick = closeModal;
   };
   const save = () => { store(localStorage, "stumpr.look", JSON.stringify(look)); drawMe(); send({ t: "look", look }); };
   draw();
 }
 $("meBtn").onclick = $("customise").onclick = customise;
+
+/* ---------- achievements ---------- */
+
+const showAchCount = () => { $("achCount").textContent = `${doneCount()}/${ACHIEVEMENTS.length}`; };
+showAchCount();
+function celebrate(fresh) {
+  if (!fresh.length) return;
+  showAchCount();
+  fresh.forEach((a, i) => setTimeout(() => {
+    const prize = a.gives.t !== undefined ? TOPS[a.gives.t] : "a new colour";
+    toast(`🏆 Achievement: ${a.name} · unlocked ${prize}`); confetti(70); sfx.win();
+  }, 1400 + i * 2800));
+}
+$("achBtn").onclick = () => {
+  const s = stats();
+  modal(`<h2>🏆 Achievements</h2><p class="note">Saved on this device. Each one unlocks something to wear.</p><div class="achs">${ACHIEVEMENTS.map((a) => {
+    const [have, need] = a.need(s), ok = have >= need;
+    const prize = a.gives.t !== undefined ? stumpy({ c: look.c, t: a.gives.t }) : stumpy({ c: a.gives.c, t: look.t });
+    return `<div class="ach ${ok ? "ok" : ""}"><div class="prize">${prize}</div><div><b>${ok ? "✅" : "🔒"} ${esc(a.name)}</b><small>${esc(a.how)}</small>${ok ? "" : `<i style="--p:${Math.min(1, have / need)}"></i><small>${fmt(Math.min(have, need))} / ${fmt(need)}</small>`}</div></div>`;
+  }).join("")}</div>`);
+};
+
+/* ---------- chat bubbles over players ---------- */
+
+const bubbles = {};
+let bubbleN = null;
+function noteBubbles() {
+  const last = view.chat.at(-1)?.n ?? 0;
+  if (bubbleN !== null) for (const c of view.chat) if (c.n > bubbleN && c.from) bubbles[c.from] = { text: c.text, until: Date.now() + 5000 };
+  bubbleN = last;
+}
+const bubbleFor = (id) => { const b = bubbles[id]; return b && b.until > Date.now() ? `<span class="say" data-until="${b.until}">${esc(b.text)}</span>` : ""; };
+setInterval(() => $$(".say").forEach((el) => { if (+el.dataset.until < Date.now()) el.remove(); }), 500);
 
 /* ---------- screens ---------- */
 
@@ -249,7 +285,8 @@ function goHome() {
   link = null; view = null; prev = null; kindNow = null;
   show("home");
   history.replaceState(null, "", location.pathname + (offline ? "?local" : ""));
-  $("dailyNo").textContent = `#${day}` + (store(localStorage, "stumpr.daily." + day) ? " · played ✓" : "");
+  $("dailyNo").textContent = `#${day}` + (store(localStorage, "stumpr.daily." + day) ? " · played ✓" : "") + (stats().streak > 1 && stats().lastDaily >= day - 1 ? ` · 🔥${stats().streak}` : "");
+  showAchCount?.();
   refreshCounts();
 }
 $$("[data-leave]").forEach((b) => (b.onclick = () => { send({ t: "leave" }); goHome(); }));
@@ -264,6 +301,7 @@ function render(v) {
   const phase = v.phase;
   const screen = phase === "lobby" ? "lobby" : phase === "podium" ? "podium" : "game";
   if (!$(screen).classList.contains("on")) show(screen);
+  noteBubbles();
   renderChat();
   if (phase === "lobby") renderLobby();
   else if (phase === "podium") renderPodium();
@@ -286,7 +324,7 @@ function whoCard(p, opts = {}) {
   const me = p.id === view.you;
   const host = p.id === view.hostId;
   return `<div class="who ${me ? "me" : ""} ${p.connected || p.bot ? "" : "off"}">${opts.kick ? `<button class="kick" data-kick="${p.id}" title="Remove">×</button>` : ""}
-    ${opts.bubble ?? ""}${stumpy(p.look, opts.mood || "happy")}<span class="nm">${esc(p.name)}</span>
+    ${opts.bubble ?? ""}${bubbleFor(p.id)}${stumpy(p.look, opts.mood || "happy")}<span class="nm">${esc(p.name)}</span>
     <span class="tagline">${host ? "👑 host" : p.bot ? "bot" : p.connected ? "&nbsp;" : "away"}</span></div>`;
 }
 
@@ -369,6 +407,7 @@ function renderPlay() {
   const v = view, g = v.game;
   const fresh = prev?.phase !== "play" || prev?.game?.round !== g.round;
   if (fresh) {
+    $("promptCat").textContent = g.cat || "";
     $("promptQ").textContent = g.q;
     $("promptLetter").textContent = g.letter ? `Starts with ${g.letter}` : "";
     $("ansInput").value = ""; $("ansInput").placeholder = g.type === "hive" ? "Your 3 most obvious answers…" : "Type an answer, press Enter";
@@ -377,14 +416,26 @@ function renderPlay() {
   const old = prev?.game?.mine?.length ?? 0;
   if (!fresh && g.mine.length > old) {
     const last = g.mine.at(-1);
-    last.ok ? sfx.ok() : sfx.no();
+    if (!last.ok) sfx.no();
+    else if (last.tier === null) sfx.ok();
+    else {
+      // every answer lands with its rarity and points straight away
+      sfx.tier(last.tier); if (last.tier >= 3) setTimeout(() => sfx.tier(4), 120);
+      floatText(`+${fmt(last.pts)}`, $("ansInput"), `f${last.tier}`);
+      if (last.tier === 4) { confetti(40); toast(`🤯 STUMPER! “${last.as}”`); }
+      else if (last.tier === 3) toast(`🔥 Rare one: “${last.as}”`);
+    }
   }
-  const chip = (a, isNew) => `<span class="chip ${a.ok ? "ok" : "no"}${isNew ? " new" : ""}" data-why="${a.bad === "letter" ? `not ${g.letter}` : a.bad ? "not on our list" : ""}">${esc(a.t)}${a.ok && a.as && a.as.toLowerCase() !== a.t.toLowerCase() ? ` <span class="as">→ ${esc(a.as)}</span>` : ""}</span>`;
+  const chip = (a, isNew) => a.ok && a.tier !== null
+    ? `<span class="chip ok t${a.tier}${isNew ? " new" : ""}"><b>${esc(a.as || a.t)}</b><em>${TIERS[a.tier].name}</em><span class="cp">${fmt(a.pts)}</span></span>`
+    : `<span class="chip ${a.ok ? "ok" : "no"}${isNew ? " new" : ""}" data-why="${a.bad === "letter" ? `not ${g.letter}` : a.bad ? "not on our list" : ""}">${esc(a.t)}${a.ok && a.as && a.as.toLowerCase() !== a.t.toLowerCase() ? ` <span class="as">→ ${esc(a.as)}</span>` : ""}</span>`;
   const shown = $("mine").childElementCount;
   if (fresh || shown > g.mine.length) $("mine").innerHTML = g.mine.map((a) => chip(a, false)).reverse().join("");
   else if (g.mine.length > shown) $("mine").insertAdjacentHTML("afterbegin", g.mine.slice(shown).map((a) => chip(a, true)).reverse().join(""));
   const okN = g.mine.filter((a) => a.ok).length;
   $("mineCount").textContent = g.type === "hive" ? `${g.mine.length}/3 answers` : `${okN} answer${okN === 1 ? "" : "s"}${g.mine.length > okN ? ` · ${g.mine.length - okN} missed` : ""}`;
+  const pot = g.mine.reduce((n, a) => n + (a.pts || 0), 0);
+  $("potential").textContent = pot ? `up to ${fmt(pot)} pts if nobody shares` : "";
   const done = P(v.you)?.done;
   $("doneBtn").textContent = done ? "Waiting for the others…" : "I'm out of ideas";
   $("doneBtn").disabled = !!done;
@@ -403,18 +454,26 @@ $("nextBtn").onclick = () => send({ t: "next", force: isHost() && view.kind !== 
 
 function renderReveal() {
   const v = view, g = v.game, r = g.result;
-  $("revealQ").textContent = g.q + (g.letter ? ` (${g.letter})` : "");
+  $("revealQ").innerHTML = `<small class="rcat">${esc(r.cat || g.cat || "")}</small>${esc(g.q)}${g.letter ? ` (${g.letter})` : ""}`;
   const bp = r.bonus && P(r.bonus.pid);
-  $("bonus").innerHTML = r.bonus ? `<span>🧠 Big Brain: ${esc(bp?.name)} with “${esc(r.bonus.text)}” +500</span>` : "";
+  $("bonus").innerHTML = r.bonus ? `<span>🧠 Big Brain: ${esc(bp?.name)} with “${esc(r.bonus.text)}” +${fmt(r.bonus.pts)}</span>` : "";
   const hive = g.type === "hive";
-  $("groups").innerHTML = r.groups.length ? r.groups.map((gr, i) => {
+  // trophies for the round
+  $("awards").innerHTML = (r.awards || []).map((a, i) => `<div class="award" style="animation-delay:${0.3 + i * 0.15}s"><span class="ai">${a.icon}</span><div><small>${esc(a.title)}</small><b>${a.pids.length > 1 ? `<span class="heads">${a.pids.slice(0, 6).map((id) => stumpy(P(id)?.look, "sad")).join("")}</span>` : `${stumpy(P(a.pids[0])?.look, "wow")} ${esc(P(a.pids[0])?.name)}`}</b><em>${esc(a.text)}</em></div></div>`).join("");
+  // the three best answers get a podium of their own
+  const best = hive ? [] : r.groups.filter((gr) => gr.each > 0).slice(0, 3);
+  $("topThree").innerHTML = best.length ? `<h3>Best answers</h3>` + best.map((gr, i) => `<div class="top t${gr.tier} ${i === 0 ? "first" : ""} ${gr.pids.includes(v.you) ? "mine" : ""}" style="animation-delay:${i * 0.18}s">
+      <span class="place">${["🥇", "🥈", "🥉"][i]}</span><div class="tt"><b>${esc(gr.text)}</b><span><em>${TIERS[gr.tier].name}</em> ${fmt(gr.base)}${gr.pids.length > 1 ? ` ÷ ${gr.pids.length}` : ""}${r.bonus && r.bonus.text === gr.text ? ` <em class="bb">+${fmt(r.bonus.pts)} Big Brain</em>` : ""}</span></div>
+      <div class="who2">${gr.pids.slice(0, 4).map((id) => `<span>${stumpy(P(id)?.look, "wow")}<small>${esc(P(id)?.name)}</small></span>`).join("")}</div></div>`).join("") : "";
+  const rest = r.groups.filter((gr) => !best.includes(gr));
+  $("groups").innerHTML = rest.length ? rest.map((gr, i) => {
     const mine = gr.pids.includes(v.you);
     const faces = gr.pids.slice(0, 8).map((id) => stumpy(P(id)?.look, gr.pids.length > 1 && !hive ? "sad" : "wow")).join("") + (gr.pids.length > 8 ? `<span>+${gr.pids.length - 8}</span>` : "");
     const split = hive ? (gr.pids.length > 1 ? `matched ×${gr.pids.length}` : "nobody matched") : gr.pids.length > 1 ? `${fmt(gr.base)} ÷ ${gr.pids.length}` : TIERS[gr.tier].name;
     return `<div class="group t${hive ? (gr.pids.length > 1 ? 1 : 0) : gr.tier} ${mine ? "mine" : ""}" style="animation-delay:${i * 0.09}s">
       <div class="gt">${esc(gr.text)}</div><div class="faces">${faces}</div>
       <div class="gm"><span class="split">${split}</span><span class="pts">+${fmt(gr.each)}</span></div></div>`;
-  }).join("") : `<div class="card">Nobody got a single one! 🌚</div>`;
+  }).join("") : best.length ? "" : `<div class="card">Nobody got a single one! 🌚</div>`;
   const mineWrong = r.wrong.filter((w) => w.pid === v.you);
   $("missed").innerHTML = `<h3>${hive ? "The crowd-pleasers you could have said" : "Deep cuts nobody found"}</h3><div class="chips">${
     (hive ? r.obvious.map((t) => `<span class="t1">${esc(t)}</span>`) : r.missed.map((m) => `<span class="t${m.tier}">${esc(m.text)}</span>`)).join("")}</div>${
@@ -428,11 +487,20 @@ function renderReveal() {
     const mineGroups = r.groups.filter((gr) => gr.pids.includes(v.you));
     dailyLog[g.round] = { q: g.q, pts: myPts, tiers: mineGroups.map((gr) => gr.tier).sort((a, b) => b - a) };
   }
+  // progress towards achievements
+  const mineG = r.groups.filter((gr) => gr.pids.includes(v.you));
+  celebrate(record((s) => {
+    s.answers = (s.answers || 0) + mineG.length;
+    s.bestRound = Math.max(s.bestRound || 0, mineG.length);
+    if (!hive) s.stumpers = (s.stumpers || 0) + mineG.filter((gr) => gr.tier === 4).length;
+    if (r.bonus?.pid === v.you) s.bigbrains = (s.bigbrains || 0) + 1;
+    if (hive) s.bestHive = Math.max(s.bestHive || 0, ...mineG.map((gr) => gr.pids.length - 1));
+  }));
 }
 
 function renderScores(el, deltas) {
   const ranked = [...view.players].filter((p) => !p.left || p.score).sort((a, b) => b.score - a.score);
-  el.innerHTML = ranked.map((p, i) => `<li class="${p.id === view.you ? "me" : ""}"><span class="pos">${i + 1}</span>${stumpy(p.look)}<span>${esc(p.name)}</span><span class="sc">${fmt(p.score)}${deltas && p.last ? `<small>+${fmt(p.last)}</small>` : ""}</span></li>`).join("");
+  el.innerHTML = ranked.map((p, i) => `<li class="${p.id === view.you ? "me" : ""}"><span class="pos">${i + 1}</span>${stumpy(p.look)}<span class="nmw">${esc(p.name)}${bubbleFor(p.id)}</span><span class="sc">${fmt(p.score)}${deltas && p.last ? `<small>+${fmt(p.last)}</small>` : ""}</span></li>`).join("");
 }
 
 /* ---------- podium ---------- */
@@ -446,6 +514,17 @@ function renderPodium() {
     if (ranked[0]?.id === v.you && ranked.length > 1) { confetti(); sfx.win(); }
     else sfx.go();
     if (g.daily) finishDaily(P(v.you)?.score || 0, g.daily);
+    const myScore = P(v.you)?.score || 0;
+    celebrate(record((s) => {
+      s.games = (s.games || 0) + 1;
+      if (ranked[0]?.id === v.you && ranked.length > 1) s.wins = (s.wins || 0) + 1;
+      s.bestGame = Math.max(s.bestGame || 0, myScore);
+      if (g.daily && s.lastDaily !== g.daily) {
+        s.streak = s.lastDaily === g.daily - 1 ? (s.streak || 0) + 1 : 1;
+        s.lastDaily = g.daily; s.dailies = (s.dailies || 0) + 1;
+        s.bestStreak = Math.max(s.bestStreak || 0, s.streak);
+      }
+    }));
   }
   $("podiumTitle").textContent = g.daily ? `Daily Stump #${g.daily}` : ranked[0] ? `${ranked[0].name} wins!` : "Final scores";
   renderScores($("finalScores"), false);
