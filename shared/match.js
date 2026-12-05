@@ -1,6 +1,7 @@
 // Turns what someone typed into one of a prompt's answers: ignores case, accents, spaces,
 // plurals and small typos, so "Brussel sprouts" and "brusselsprout" both count.
-import { PROMPTS } from "./prompts.js";
+import { PROMPTS, PROMPT_BY_ID } from "./prompts.js";
+import { LABELS, NOPES } from "./hints.js";
 
 const SKIP = new Set(["the", "a", "an"]);
 const GENERIC = new Set(["tree", "shark", "fish", "bird", "dog", "cat", "flower", "cheese", "color", "colour", "bug", "game", "sauce", "breed", "plant", "fruit", "berry", "planet", "language", "country", "state", "lake", "sea", "ocean", "car", "the", "a", "an", "god", "goddess", "movie", "film", "band", "music", "drink", "juice"]);
@@ -17,7 +18,7 @@ export function words(text) {
   return String(text ?? "")
     .toLowerCase()
     .normalize("NFD").replace(/[̀-ͯ]/g, "")
-    .replace(/&/g, " and ").replace(/['’`.]/g, "")
+    .replace(/&/g, " and ").replace(/\+/g, " plus ").replace(/#/g, " sharp ").replace(/['’`.]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim().split(" ").filter(Boolean);
 }
@@ -96,6 +97,53 @@ export function find(prompt, text) {
 }
 
 export const firstLetter = (text) => key(text)[0] || "";
+
+/* ---------- why an answer didn't count ---------- */
+
+// words in a question that don't name its category
+const STOP = new Set(["name", "a", "an", "the", "of", "or", "and", "something", "that", "with", "in", "on", "at", "to", "is", "it", "you", "your", "youd", "would", "find", "can", "cant", "take", "type", "kind", "famous", "part", "piece", "item", "us"]);
+const RULES = new Map();
+function rules(id) {
+  let r = RULES.get(id);
+  if (r) return r;
+  r = { words: new Map(), refs: [] };
+  for (const rule of (NOPES[id] || "").split(";")) {
+    const at = rule.indexOf("=");
+    if (at < 0) continue;
+    const msg = rule.slice(at + 1).trim();
+    for (const w of rule.slice(0, at).split(",")) {
+      const t = w.trim();
+      if (t.startsWith("@")) r.refs.push([t.slice(1), msg]);
+      else if (key(t) && !r.words.has(key(t))) r.words.set(key(t), msg);
+    }
+  }
+  RULES.set(id, r);
+  return r;
+}
+
+const specific = (label) => /^an? /.test(label) ? `Name a specific ${label.replace(/^an? /, "")}!` : "Name a specific one!";
+
+// a short reason for a wrong answer, or null when we don't know what it is
+export function why(prompt, text) {
+  const k = key(text);
+  if (!k) return null;
+  const r = rules(prompt.id);
+  if (r.words.has(k)) return r.words.get(k);
+  for (const [id, msg] of r.refs) { const p = PROMPT_BY_ID[id]; if (p && index(p).exact.has(k)) return msg; }
+  const mine = LABELS[prompt.id];
+  // the category itself: "cat" for "Name a breed of cat", "gift" for "Name something people give as a gift"
+  const qw = words(prompt.q).filter((w) => !STOP.has(w)).map(single);
+  if (!mine) return qw.length && k === qw.at(-1) ? "Too general. Name a specific one!" : null;
+  if (qw.includes(k) || k === qw.join("")) return `Too general. ${specific(mine)}`;
+  // something from another topic: "Paris" for "Name a country"
+  let best = null;
+  for (const p of PROMPTS) {
+    if (p.id === prompt.id || !LABELS[p.id] || !index(p).exact.has(k)) continue;
+    const better = !best || (p.pack === prompt.pack) > (best.pack === prompt.pack) || ((p.pack === prompt.pack) === (best.pack === prompt.pack) && p.answers.length < best.answers.length);
+    if (better) best = p;
+  }
+  return best ? `That's ${LABELS[best.id]}, not ${mine}` : null;
+}
 
 // letters that start at least `min` answers of a prompt
 export function letters(prompt, min = 5) {

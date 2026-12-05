@@ -214,3 +214,48 @@ body.solo-daily .podium-grid { grid-template-columns: 1fr; max-width: 640px; mar
 .ds-rounds .q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-rounds b { font-family: "Press Start 2P", monospace; font-size: 11px; }
 .ds-next { margin-top: 14px; font-size: 15px; }
+
+/* ---------- polish ---------- */
+/* the sky: crisp glyphs in colour, and pixel stars that blink */
+#sky i { opacity: .16; text-shadow: 3px 3px 0 rgba(10, 0, 30, .6); transform: none !important; }
+#sky b { position: absolute; width: 4px; height: 4px; background: #fff; box-shadow: 4px 0 0 rgba(255,255,255,.35), -4px 0 0 rgba(255,255,255,.35), 0 4px 0 rgba(255,255,255,.35), 0 -4px 0 rgba(255,255,255,.35); animation: twinkle 3s steps(2) infinite; opacity: .5; }
+@keyframes twinkle { 0%, 60% { opacity: .55; } 61%, 100% { opacity: .08; } }
+
+/* the timer goes green → yellow → red */
+.timer.mid i { background: repeating-linear-gradient(90deg, #ffd23f 0 12px, #d9a400 12px 16px); }
+.timer.mid.hurry i, .timer.hurry i { background: repeating-linear-gradient(90deg, #ff5c5c 0 12px, #c22d3a 12px 16px); }
+.timer.hurry { animation: buzz .3s steps(2) infinite; }
+@keyframes buzz { 50% { transform: translateX(2px); } }
+
+/* answers that didn't count: the word struck out, the reason underneath */
+.chip.no { flex-direction: column; align-items: flex-start; gap: 3px; text-decoration: none; background: #2a1650; color: #ffb3c8; padding: 6px 12px 7px; }
+.chip.no::after { content: none; }
+.chip.no s { text-decoration: line-through 2px #ff6b8a; font-size: 16px; }
+.chip.no .why { font-size: 13px; line-height: 1.2; color: #ffe08a; text-decoration: none; opacity: .9; }
+.chip.no.has-why .why { color: #ffd23f; opacity: 1; }
+.chip.no.has-why .why::before { content: "→ "; color: #ff8fb1; }
+
+/* the line under the answer box */
+.ans-hint { min-height: 26px; margin: -4px 4px 8px; font-size: 18px; color: #ffd23f; text-shadow: 2px 2px 0 var(--ink); opacity: 0; transform: translateY(-4px); transition: opacity .15s steps(2), transform .15s steps(2); }
+.ans-hint.show { opacity: 1; transform: none; }
+
+/* "not counted" on the round results */
+.missed .wrong { display: flex; flex-direction: column; gap: 4px; font-size: 15px; color: var(--ink); margin-top: 12px; border-top: 3px dashed #d8cbef; padding-top: 10px; }
+.missed .wrong b { font-family: "Press Start 2P", monospace; font-size: 10px; color: #8b7cab; }
+.missed .wrong s { text-decoration: line-through 2px #ff6b8a; color: #7d6f99; margin-right: 6px; }
+
+/* the prompt card: a label tab and a brighter frame */
+.prompt { background: linear-gradient(#fffaf2 0 70%, #f6efff 70%); }
+.prompt-cat { background: var(--ink); color: #ffd23f !important; padding: 5px 8px; top: 8px !important; left: 10px !important; }
+.time { text-shadow: 2px 2px 0 #e6dcfa; }
+
+/* home: the Daily button and the tier strip */
+.btn.daily { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 12px; }
+.btn.daily .di { font-size: 26px; line-height: 1; }
+.btn.daily .dt { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; }
+.btn.daily small { font-size: 12px; opacity: .8; margin: 0; }
+.tiers { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.tier { min-width: 0; padding: 8px 4px; }
+.tier.shared { background: #5e4f80; }
+@media (max-width: 620px) { .tiers { grid-template-columns: repeat(3, 1fr); } }
+

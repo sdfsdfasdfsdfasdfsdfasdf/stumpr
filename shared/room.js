@@ -1,7 +1,7 @@
 // The whole game with no network code, so the server and the offline mode run the same rules.
 // All state is plain JSON in `this.s`.
 import { PROMPTS, PROMPT_BY_ID, TIERS, tierOf, PACKS } from "./prompts.js";
-import { find, firstLetter, letters, key } from "./match.js";
+import { find, firstLetter, letters, key, why } from "./match.js";
 
 export const MAX_PLAYERS = 20;
 export const LOOKS = { colors: 10, tops: 12 };
@@ -222,6 +222,7 @@ export class Room {
     if (k >= 0 ? mine.some((a) => a.k === k) : mine.some((a) => a.k < 0 && key(a.t) === key(t))) return "You already said that.";
     const a = { t, k, at: now - (s.deadline - this.playTime()) };
     if (k >= 0 && r.letter && firstLetter(prompt.answers[k][0]) !== r.letter.toLowerCase()) a.bad = "letter";
+    if (k < 0) { const w = why(prompt, t); if (w) a.why = w; }
     mine.push(a);
     if (g.done.includes(id)) g.done = g.done.filter((x) => x !== id);
   }
@@ -245,7 +246,7 @@ export class Room {
     const wrong = [];
     for (const [pid, list] of Object.entries(g.answers)) {
       for (const a of list) {
-        if (a.k < 0 || a.bad) { wrong.push({ pid, t: a.t, why: a.bad || "unknown" }); continue; }
+        if (a.k < 0 || a.bad) { wrong.push({ pid, t: a.t, why: a.bad || "unknown", note: a.why || null }); continue; }
         if (!groups.has(a.k)) groups.set(a.k, { k: a.k, text: prompt.answers[a.k][0], tier: tierOf(a.k, n), pids: [], typed: {} });
         const gr = groups.get(a.k);
         gr.pids.push(pid); gr.typed[pid] = a.t;
@@ -491,7 +492,7 @@ export class Room {
       v.game.mine = (g.answers[id] || []).map((a) => {
         const ok = a.k >= 0 && !a.bad;
         const tier = ok && !hive ? tierOf(a.k, n) : null;
-        return { t: a.t, ok, bad: a.bad || (a.k < 0 ? "unknown" : null), as: a.k >= 0 ? prompt.answers[a.k][0] : null, tier, pts: tier === null ? 0 : Math.round(TIERS[tier].pts * mult) };
+        return { t: a.t, ok, bad: a.bad || (a.k < 0 ? "unknown" : null), why: a.why || null, as: a.k >= 0 ? prompt.answers[a.k][0] : null, tier, pts: tier === null ? 0 : Math.round(TIERS[tier].pts * mult) };
       });
       if (s.phase === "reveal") v.game.result = g.result;
     }

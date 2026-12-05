@@ -1,7 +1,7 @@
 import { Room, freshState, dailyNumber, LOOKS } from "./shared/room.js";
 import { PACKS, TIERS } from "./shared/prompts.js";
-import { stumpy, COLORS, TOPS } from "./avatar.js?v=5";
-import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=5";
+import { stumpy, COLORS, TOPS } from "./avatar.js?v=6";
+import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=6";
 
 const params = new URLSearchParams(location.search);
 const API = params.get("api") || "https://api.stumpr.party";
@@ -25,11 +25,19 @@ function toast(text) {
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2600);
 }
 
-for (let i = 0; i < 16; i++) {
+// the background: small crisp "?" glyphs in the game's colours, plus twinkling pixel stars
+const SKY = ["#ffd23f", "#ff4f9a", "#38b6ff", "#3ddc97", "#9b6bff"];
+for (let i = 0; i < 26; i++) {
+  const s = document.createElement("b");
+  s.style.left = Math.random() * 100 + "vw"; s.style.top = Math.random() * 100 + "vh";
+  s.style.animationDelay = -Math.random() * 3 + "s"; s.style.animationDuration = 1.6 + Math.random() * 2.4 + "s";
+  $("sky").append(s);
+}
+for (let i = 0; i < 18; i++) {
   const f = document.createElement("i");
   f.textContent = i % 5 === 4 ? "!" : "?";
   f.style.left = Math.random() * 96 + "vw"; f.style.top = Math.random() * 92 + "vh";
-  f.style.fontSize = 40 + Math.random() * 110 + "px"; f.style.transform = `rotate(${Math.random() * 50 - 25}deg)`;
+  f.style.fontSize = [16, 24, 32, 40][i % 4] + "px"; f.style.color = SKY[i % SKY.length];
   f.style.setProperty("--d", 7 + Math.random() * 8 + "s"); f.style.setProperty("--w", -Math.random() * 8 + "s");
   f.style.setProperty("--x", Math.random() * 60 - 30 + "px"); f.style.setProperty("--y", Math.random() * 60 - 30 + "px"); f.style.setProperty("--r", Math.random() * 30 - 15 + "deg");
   $("sky").append(f);
@@ -145,7 +153,7 @@ $("name").oninput = () => store(localStorage, "stumpr.name", $("name").value.tri
 const drawMe = () => { $("meBtn").innerHTML = stumpy(look); };
 drawMe();
 
-$("tierLegend").innerHTML = TIERS.map((t, i) => `<div class="tier t${i}"><b>${t.name}</b>${fmt(t.pts)}</div>`).join("") + `<div class="tier" style="background:#5e4f80">Shared by 3<b>÷ 3</b></div>`;
+$("tierLegend").innerHTML = TIERS.map((t, i) => `<div class="tier t${i}"><b>${t.name}</b>${fmt(t.pts)}</div>`).join("") + `<div class="tier shared"><b>Shared ×3</b>÷ 3</div>`;
 const day = dailyNumber(Date.now());
 $("dailyNo").textContent = `#${day}` + (store(localStorage, "stumpr.daily." + day) ? " · played ✓" : "") + (stats().streak > 1 && stats().lastDaily >= day - 1 ? ` · 🔥${stats().streak}` : "");
 
@@ -412,13 +420,14 @@ function renderPlay() {
     $("promptCat").textContent = g.cat || "";
     $("promptQ").textContent = g.q;
     $("promptLetter").textContent = g.letter ? `Starts with ${g.letter}` : "";
+    $("ansHint").classList.remove("show");
     $("ansInput").value = ""; $("ansInput").placeholder = g.type === "hive" ? "Your 3 most obvious answers…" : "Type an answer, press Enter";
     setTimeout(() => $("ansInput").focus(), 30);
   }
   const old = prev?.game?.mine?.length ?? 0;
   if (!fresh && g.mine.length > old) {
     const last = g.mine.at(-1);
-    if (!last.ok) sfx.no();
+    if (!last.ok) { sfx.no(); hint(last.bad === "letter" ? `“${last.as}” doesn't start with ${g.letter}` : last.why || `“${last.t}” isn't on our list`); }
     else if (last.tier === null) sfx.ok();
     else {
       // every answer lands with its rarity and points straight away
@@ -430,7 +439,8 @@ function renderPlay() {
   }
   const chip = (a, isNew) => a.ok && a.tier !== null
     ? `<span class="chip ok t${a.tier}${isNew ? " new" : ""}"><b>${esc(a.as || a.t)}</b><em>${TIERS[a.tier].name}</em><span class="cp">${fmt(a.pts)}</span></span>`
-    : `<span class="chip ${a.ok ? "ok" : "no"}${isNew ? " new" : ""}" data-why="${a.bad === "letter" ? `not ${g.letter}` : a.bad ? "not on our list" : ""}">${esc(a.t)}${a.ok && a.as && a.as.toLowerCase() !== a.t.toLowerCase() ? ` <span class="as">→ ${esc(a.as)}</span>` : ""}</span>`;
+    : a.ok ? `<span class="chip ok${isNew ? " new" : ""}">${esc(a.t)}${a.as && a.as.toLowerCase() !== a.t.toLowerCase() ? ` <span class="as">→ ${esc(a.as)}</span>` : ""}</span>`
+    : `<span class="chip no${a.why ? " has-why" : ""}${isNew ? " new" : ""}"><s>${esc(a.t)}</s><small class="why">${esc(a.bad === "letter" ? `doesn't start with ${g.letter}` : a.why || "not on our list")}</small></span>`;
   const shown = $("mine").childElementCount;
   if (fresh || shown > g.mine.length) $("mine").innerHTML = g.mine.map((a) => chip(a, false)).reverse().join("");
   else if (g.mine.length > shown) $("mine").insertAdjacentHTML("afterbegin", g.mine.slice(shown).map((a) => chip(a, true)).reverse().join(""));
@@ -443,6 +453,16 @@ function renderPlay() {
   if (g.daily) return renderRun($("runPlay"), pot);
   $("doneBtn").disabled = !!done;
   $("playPlayers").innerHTML = v.players.filter((p) => !p.left).map((p) => whoCard(p, { mood: p.done ? "happy" : "think", bubble: `<span class="bubble ${p.done ? "done" : ""}">${p.done ? "✓" : p.count}</span>` })).join("");
+}
+
+// a line under the answer box saying why the last answer didn't count
+let hintTimer;
+function hint(text) {
+  const el = $("ansHint");
+  el.textContent = "✗ " + text;
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => el.classList.remove("show"), 3200);
 }
 
 $("ansForm").onsubmit = (e) => {
@@ -481,7 +501,7 @@ function renderReveal() {
   const mineWrong = r.wrong.filter((w) => w.pid === v.you);
   $("missed").innerHTML = `<h3>${hive ? "The crowd-pleasers you could have said" : daily ? "Ones you missed" : "Deep cuts nobody found"}</h3><div class="chips">${
     (hive ? r.obvious.map((t) => `<span class="t1">${esc(t)}</span>`) : r.missed.map((m) => `<span class="t${m.tier}">${esc(m.text)}</span>`)).join("")}</div>${
-    mineWrong.length ? `<div class="wrong">Not counted: ${mineWrong.map((w) => esc(w.t) + (w.why === "letter" ? ` (not ${g.letter})` : "")).join(", ")}</div>` : ""}`;
+    mineWrong.length ? `<div class="wrong"><b>Not counted</b>${mineWrong.map((w) => `<span><s>${esc(w.t)}</s> ${w.why === "letter" ? `doesn't start with ${g.letter}` : w.note ? esc(w.note) : "not on our list"}</span>`).join("")}</div>` : ""}`;
   // sounds as the tiles land, and a cheer for your best one
   r.groups.slice(0, 10).forEach((gr, i) => setTimeout(() => sfx.tier(hive ? 1 : gr.tier), i * 90));
   const myPts = r.per[v.you] || 0;
@@ -594,7 +614,9 @@ function frame() {
   const s = Math.ceil(left / 1000);
   if (view.phase === "intro") $("introCount").textContent = s;
   if (view.phase === "play" || view.phase === "intro") {
-    $("timerBar").style.transform = `scaleX(${span ? left / span : 0})`;
+    const frac = span ? left / span : 0;
+    $("timerBar").style.transform = `scaleX(${frac})`;
+    $("timerBar").parentElement.classList.toggle("mid", frac < 0.5);
     const hurry = view.phase === "play" && left < 6000;
     $("timerBar").parentElement.classList.toggle("hurry", hurry);
     $("timeLeft").textContent = s; $("timeLeft").classList.toggle("hurry", hurry);

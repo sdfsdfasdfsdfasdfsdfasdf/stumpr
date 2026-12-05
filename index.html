@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
-<link rel="stylesheet" href="pixel.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="pixel.css?v=6">
 </head>
 <body>
 <div id="sky" aria-hidden="true"></div>
@@ -42,7 +42,7 @@
       <button id="find" class="btn" type="button">Find a room <small id="openCount"></small></button>
     </div>
     <div class="row2">
-      <button id="daily" class="btn daily" type="button">🧩 Daily Stump <small id="dailyNo"></small></button>
+      <button id="daily" class="btn daily" type="button"><span class="di" aria-hidden="true">🧩</span><span class="dt">Daily Stump<small id="dailyNo"></small></span></button>
       <button id="solo" class="btn" type="button">Play with bots</button>
     </div>
     <form id="joinForm" class="join">
@@ -131,6 +131,7 @@
       <input id="ansInput" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Type an answer, press Enter">
       <button class="btn go" type="submit">Go</button>
     </form>
+    <div class="ans-hint" id="ansHint" aria-live="polite"></div>
     <div class="mine" id="mine"></div>
     <div class="play-foot">
       <span id="mineCount">0 answers</span><span id="potential" class="potential"></span>
@@ -190,6 +191,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="fx" aria-hidden="true"></div>
 
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>

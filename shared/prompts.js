@@ -2,6 +2,8 @@
 // "A|B" means B is another accepted way to write A. Rarity comes from the position in the list.
 // Packs: classic, food, world, nature, pop, science.
 
+import { MORE } from "./more.js";
+
 const RAW = [
   ["fruit", "food", "Name a fruit", "Apple;Banana;Orange;Strawberry;Grape;Watermelon;Pineapple;Mango;Peach;Pear;Cherry;Blueberry;Kiwi|kiwifruit;Lemon;Raspberry;Lime;Plum;Cantaloupe;Coconut;Grapefruit;Blackberry;Pomegranate;Apricot;Papaya;Honeydew;Avocado;Tangerine;Clementine;Nectarine;Fig;Cranberry;Tomato;Dragon fruit|dragonfruit|pitaya;Passion fruit|passionfruit;Date;Persimmon;Guava;Lychee|litchi;Mandarin;Star fruit|starfruit|carambola;Plantain;Gooseberry;Kumquat;Quince;Jackfruit;Durian;Elderberry;Mulberry;Boysenberry;Rhubarb;Huckleberry;Currant|blackcurrant|redcurrant;Lingonberry;Rambutan;Longan;Mangosteen;Tamarind;Feijoa;Loquat;Ugli fruit;Cherimoya;Soursop;Salak|snake fruit;Jabuticaba;Pawpaw;Yuzu;Medlar;Cloudberry;Sapodilla;Ackee;Marionberry;Physalis|ground cherry;Bilberry;Breadfruit;Horned melon|kiwano;Miracle fruit;Buddha's hand"],
   ["veg", "food", "Name a vegetable", "Carrot;Broccoli;Potato;Lettuce;Corn;Cucumber;Onion;Celery;Spinach;Pea;Green bean;Tomato;Pepper|bell pepper;Cauliflower;Cabbage;Zucchini|courgette;Asparagus;Kale;Mushroom;Eggplant|aubergine;Sweet potato;Garlic;Brussels sprout|brussel sprout;Beet|beetroot;Radish;Squash;Pumpkin;Artichoke;Leek;Turnip;Okra;Bok choy|pak choi;Parsnip;Arugula|rocket;Avocado;Shallot;Edamame;Collard greens|collards;Yam;Chard|swiss chard;Fennel;Rutabaga|swede;Jalapeno;Watercress;Endive;Kohlrabi;Daikon;Jicama;Bean sprout;Snow pea;Scallion|spring onion|green onion;Radicchio;Butternut squash;Chayote;Taro;Cassava|yuca;Celeriac;Salsify;Romanesco;Fiddlehead;Sunchoke|jerusalem artichoke;Burdock;Lotus root;Water chestnut;Samphire;Mustard greens;Tomatillo"],
@@ -93,7 +95,7 @@ export const TIERS = [
   { id: "stumper", name: "Stumper", pts: 7500, upTo: 1.01 },
 ];
 
-export const PROMPTS = RAW.map(([id, pack, q, list]) => {
+export const PROMPTS = [...RAW, ...MORE].map(([id, pack, q, list]) => {
   const seen = new Set();
   const answers = [];
   for (const part of list.split(";")) {
