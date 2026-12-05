@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Stumpr: name what nobody else will</title>
+<title>Stumpr: the party game that leaves everyone stumped</title>
 <meta name="description" content="Stumpr is a free multiplayer party word game. Everyone gets the same prompt. Rare answers score big, shared answers split the points. Up to 20 players, no sign-up.">
 <meta property="og:title" content="Stumpr: name what nobody else will">
 <meta property="og:description" content="The party game where the answer nobody else thought of wins. Free, in your browser, up to 20 players.">
 <meta property="og:url" content="https://stumpr.party/">
-<meta name="theme-color" content="#0f2a1b">
+<meta name="theme-color" content="#2a1470">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div id="sky" aria-hidden="true"></div>
@@ -22,17 +22,17 @@
 <main id="home" class="screen on">
   <header class="hero">
     <div class="logo"><span id="logoMark"></span><h1>stumpr</h1></div>
-    <p class="tag">Name what <b>nobody else</b> will.</p>
+    <p class="tag">Think of what <b>nobody else</b> can.</p>
     <p class="live"><i></i><span id="liveCount">Party word game · up to 20 players</span></p>
   </header>
 
   <section class="card start">
     <div class="me-row">
-      <button id="meBtn" class="me-avatar" type="button" aria-label="Customise your Stumpy"></button>
+      <button id="meBtn" class="me-avatar" type="button" aria-label="Change your look"></button>
       <div class="me-name">
         <label for="name">Your name</label>
         <input id="name" maxlength="16" placeholder="e.g. Hazel" autocomplete="nickname">
-        <button id="customise" class="link" type="button">Change your Stumpy</button>
+        <button id="customise" class="link" type="button">Change your look</button>
       </div>
     </div>
     <button id="quick" class="btn big go" type="button">Quick Play <small id="quickCount">jump into a game</small></button>
@@ -41,7 +41,7 @@
       <button id="find" class="btn" type="button">Find a room <small id="openCount"></small></button>
     </div>
     <div class="row2">
-      <button id="daily" class="btn daily" type="button">🌲 Daily Stump <small id="dailyNo"></small></button>
+      <button id="daily" class="btn daily" type="button">🧩 Daily Stump <small id="dailyNo"></small></button>
       <button id="solo" class="btn" type="button">Play with bots</button>
     </div>
     <form id="joinForm" class="join">
@@ -62,7 +62,7 @@
       <div><b>🔒 Letter Lock</b>Only answers starting with one letter. ×1.5</div>
       <div><b>🐝 Hivemind</b>Flip it: match the crowd, 3 answers only.</div>
       <div><b>💥 Double Stakes</b>The last round counts twice.</div>
-      <div><b>🌳 Deepest Root</b>+500 for the best answer only you found.</div>
+      <div><b>🧠 Big Brain</b>+500 for the best answer only you found.</div>
     </div>
   </section>
   <footer class="foot">
@@ -160,7 +160,7 @@
   <div class="stage" id="stage"></div>
   <div class="podium-grid">
     <section class="card"><h2>Everyone</h2><ol id="finalScores" class="scores"></ol></section>
-    <section class="card"><h2>Deepest roots</h2><ul id="bestList" class="best"></ul></section>
+    <section class="card"><h2>Big Brain moments</h2><ul id="bestList" class="best"></ul></section>
     <section class="card chatbox"><h2>Chat</h2><div class="chat" data-chat></div><form class="chatform" data-chatform><input maxlength="120" placeholder="gg…"><button class="btn small" type="submit">Send</button></form></section>
   </div>
   <div class="podium-foot">
@@ -181,6 +181,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="fx" aria-hidden="true"></div>
 
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

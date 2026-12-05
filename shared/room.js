@@ -7,7 +7,7 @@ export const MAX_PLAYERS = 20;
 export const LOOKS = { colors: 10, tops: 12 };
 const QUICK_SIZE = 4;
 const SOLO_BOTS = 3;
-const BOT_NAMES = ["Acorn", "Bramble", "Twig", "Hazel", "Moss", "Pip", "Juniper", "Fern", "Rowan", "Sprout", "Birch", "Clover", "Nutmeg", "Willow", "Pecan", "Cedar", "Basil", "Thistle"];
+const BOT_NAMES = ["Milo", "Juno", "Pixel", "Ziggy", "Nova", "Bean", "Waffles", "Taco", "Echo", "Rex", "Luna", "Mochi", "Biscuit", "Noodle", "Sprocket", "Kiwi", "Dot", "Banjo"];
 const T = { intro: 3000, hive: 25000, revealBase: 7000, revealEach: 450, revealMax: 22000, quickStart: 15000, quickAgain: 25000, lobbyGrace: 20000, empty: 90000 };
 const MAX_ANSWERS = 40, HIVE_ANSWERS = 3, BONUS = 500;
 export const TYPES = {
@@ -477,4 +477,4 @@ export class Room {
   }
 }
 
-const result_lines = ["good round everyone", "my brain is mush", "next one's mine", "how did you think of that", "ok rematch", "🌲🌲🌲"];
+const result_lines = ["good round everyone", "my brain is mush", "next one's mine", "how did you think of that", "ok rematch", "🤯🤯🤯", "totally stumped"];

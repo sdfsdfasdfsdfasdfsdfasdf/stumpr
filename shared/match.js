@@ -75,7 +75,7 @@ export function find(prompt, text) {
   const k = key(text);
   if (!k) return -1;
   if (ix.exact.has(k)) return ix.exact.get(k);
-  // "oak tree", "great white shark", "the dead sea"
+  // "great white shark", "the dead sea", "the dead sea"
   const w = words(text);
   const cut = w.filter((x) => !GENERIC.has(x) && !GENERIC.has(single(x)));
   if (cut.length && cut.length < w.length) {

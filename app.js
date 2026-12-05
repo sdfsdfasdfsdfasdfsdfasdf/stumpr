@@ -1,6 +1,6 @@
 import { Room, freshState, dailyNumber, LOOKS } from "./shared/room.js";
 import { PACKS, TIERS } from "./shared/prompts.js";
-import { stumpy, COLORS, TOPS } from "./avatar.js?v=1";
+import { stumpy, COLORS, TOPS } from "./avatar.js?v=2";
 
 const params = new URLSearchParams(location.search);
 const API = params.get("api") || "https://api.stumpr.party";
@@ -24,16 +24,18 @@ function toast(text) {
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2600);
 }
 
-for (let i = 0; i < 18; i++) {
+for (let i = 0; i < 16; i++) {
   const f = document.createElement("i");
-  f.style.left = Math.random() * 100 + "vw"; f.style.top = 20 + Math.random() * 75 + "vh";
-  f.style.setProperty("--d", 5 + Math.random() * 6 + "s"); f.style.setProperty("--w", Math.random() * 8 + "s");
-  f.style.setProperty("--x", Math.random() * 80 - 40 + "px"); f.style.setProperty("--y", Math.random() * 80 - 40 + "px");
+  f.textContent = i % 5 === 4 ? "!" : "?";
+  f.style.left = Math.random() * 96 + "vw"; f.style.top = Math.random() * 92 + "vh";
+  f.style.fontSize = 40 + Math.random() * 110 + "px"; f.style.transform = `rotate(${Math.random() * 50 - 25}deg)`;
+  f.style.setProperty("--d", 7 + Math.random() * 8 + "s"); f.style.setProperty("--w", -Math.random() * 8 + "s");
+  f.style.setProperty("--x", Math.random() * 60 - 30 + "px"); f.style.setProperty("--y", Math.random() * 60 - 30 + "px"); f.style.setProperty("--r", Math.random() * 30 - 15 + "deg");
   $("sky").append(f);
 }
 
 function confetti(n = 120) {
-  const cols = ["#ffb627", "#6bd66b", "#ff5d73", "#4cc9f0", "#a78bfa", "#fff8e7"];
+  const cols = ["#ffd23f", "#3ddc97", "#ff4f9a", "#38b6ff", "#9b6bff", "#fffaf2"];
   for (let i = 0; i < n; i++) {
     const c = document.createElement("i");
     c.style.left = Math.random() * 100 + "vw"; c.style.background = cols[i % cols.length];
@@ -135,14 +137,14 @@ const send = (m) => link && link.send(m);
 
 /* ---------- home ---------- */
 
-$("logoMark").innerHTML = stumpy({ c: 6, t: 0 });
+$("logoMark").innerHTML = stumpy({ c: 4, t: 11 }, "think");
 const myName = () => $("name").value.trim().slice(0, 16) || "Player";
 $("name").value = store(localStorage, "stumpr.name") || "";
 $("name").oninput = () => store(localStorage, "stumpr.name", $("name").value.trim());
 const drawMe = () => { $("meBtn").innerHTML = stumpy(look); };
 drawMe();
 
-$("tierLegend").innerHTML = TIERS.map((t, i) => `<div class="tier t${i}"><b>${t.name}</b>${fmt(t.pts)}</div>`).join("") + `<div class="tier" style="background:#6f604a">Shared by 3<b>÷ 3</b></div>`;
+$("tierLegend").innerHTML = TIERS.map((t, i) => `<div class="tier t${i}"><b>${t.name}</b>${fmt(t.pts)}</div>`).join("") + `<div class="tier" style="background:#5e4f80">Shared by 3<b>÷ 3</b></div>`;
 const day = dailyNumber(Date.now());
 $("dailyNo").textContent = `#${day}` + (store(localStorage, "stumpr.daily." + day) ? " · played ✓" : "");
 
@@ -196,7 +198,7 @@ $("find").onclick = async () => {
   modal(`<h2>Open rooms</h2><div class="roomlist" id="roomList"><p class="note">Looking…</p></div>`);
   try {
     const { open } = await api("/rooms");
-    $("roomList").innerHTML = open.length ? open.map((r) => `<button data-code="${r.code}"><span><b>${esc(r.name || "A room")}'s room</b><small>${esc(PACKS[r.pack]?.name || "")} · ${r.waiting ? "waiting to start" : "mid-game, join in"}</small></span><span>${r.count} 🌲</span></button>`).join("")
+    $("roomList").innerHTML = open.length ? open.map((r) => `<button data-code="${r.code}"><span><b>${esc(r.name || "A room")}'s room</b><small>${esc(PACKS[r.pack]?.name || "")} · ${r.waiting ? "waiting to start" : "mid-game, join in"}</small></span><span>${r.count} 👥</span></button>`).join("")
       : `<p class="note">No open rooms right now. Make one and tick “Open”, or hit Quick Play.</p>`;
     $$("#roomList [data-code]").forEach((b) => (b.onclick = () => { closeModal(); goServer(async () => b.dataset.code, false); }));
   } catch { $("roomList").innerHTML = `<p class="note">Can't reach the server right now.</p>`; }
@@ -223,7 +225,7 @@ addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
 
 function customise() {
   const draw = () => {
-    modal(`<h2>Your Stumpy</h2><div class="preview">${stumpy(look, "wow")}</div>
+    modal(`<h2>Your look</h2><div class="preview">${stumpy(look, "wow")}</div>
       <b>Colour</b><div class="swatches">${COLORS.map((c, i) => `<button style="background:${c}" data-c="${i}" class="${i === look.c ? "on" : ""}" aria-label="Colour ${i + 1}"></button>`).join("")}</div>
       <b>Top</b><div class="picker">${TOPS.map((n, i) => `<button data-t="${i}" class="${i === look.t ? "on" : ""}" title="${n}">${stumpy({ c: look.c, t: i })}</button>`).join("")}</div>
       <button class="btn go" id="lookDone" type="button" style="width:100%">Looking good</button>`);
@@ -330,7 +332,7 @@ $$("[data-chatform]").forEach((f) => (f.onsubmit = (e) => {
 
 /* ---------- game ---------- */
 
-const ICON = { classic: "🌲", letter: "🔒", hive: "🐝", double: "💥" };
+const ICON = { classic: "❓", letter: "🔒", hive: "🐝", double: "💥" };
 let dailyLog = [];
 let lastTick = -1;
 
@@ -403,7 +405,7 @@ function renderReveal() {
   const v = view, g = v.game, r = g.result;
   $("revealQ").textContent = g.q + (g.letter ? ` (${g.letter})` : "");
   const bp = r.bonus && P(r.bonus.pid);
-  $("bonus").innerHTML = r.bonus ? `<span>🌳 Deepest Root: ${esc(bp?.name)} with “${esc(r.bonus.text)}” +500</span>` : "";
+  $("bonus").innerHTML = r.bonus ? `<span>🧠 Big Brain: ${esc(bp?.name)} with “${esc(r.bonus.text)}” +500</span>` : "";
   const hive = g.type === "hive";
   $("groups").innerHTML = r.groups.length ? r.groups.map((gr, i) => {
     const mine = gr.pids.includes(v.you);
@@ -461,8 +463,8 @@ $("toLobbyBtn").onclick = () => send({ t: "lobby" });
 /* ---------- daily ---------- */
 
 function shareText(d) {
-  const lines = d.log.map((r, i) => `${["🌲", "🔒", "💥"][i] || "🌲"} ${(r?.tiers || []).slice(0, 8).map((t) => TIER_EMOJI[t]).join("") || "🌚"} ${fmt(r?.pts)}`);
-  return `Stumpr Daily #${d.day} 🌳 ${fmt(d.score)}\n${lines.join("\n")}\nstumpr.party`;
+  const lines = d.log.map((r, i) => `${["❓", "🔒", "💥"][i] || "❓"} ${(r?.tiers || []).slice(0, 8).map((t) => TIER_EMOJI[t]).join("") || "🌚"} ${fmt(r?.pts)}`);
+  return `Stumpr Daily #${d.day} 🧠 ${fmt(d.score)}\n${lines.join("\n")}\nstumpr.party`;
 }
 function finishDaily(score, n) {
   const d = { day: n, score, log: dailyLog };
