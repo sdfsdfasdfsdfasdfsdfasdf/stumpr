@@ -135,11 +135,12 @@ export function why(prompt, text) {
   const qw = words(prompt.q).filter((w) => !STOP.has(w)).map(single);
   if (!mine) return qw.length && k === qw.at(-1) ? "Too general. Name a specific one!" : null;
   if (qw.includes(k) || k === qw.join("")) return `Too general. ${specific(mine)}`;
-  // something from another topic: "Paris" for "Name a country"
+  // something from another topic: "Paris" for "Name a country". Same pack first, then the broadest topic,
+  // so a dog is "an animal" rather than "a farm animal"
   let best = null;
   for (const p of PROMPTS) {
     if (p.id === prompt.id || !LABELS[p.id] || !index(p).exact.has(k)) continue;
-    const better = !best || (p.pack === prompt.pack) > (best.pack === prompt.pack) || ((p.pack === prompt.pack) === (best.pack === prompt.pack) && p.answers.length < best.answers.length);
+    const better = !best || (p.pack === prompt.pack) > (best.pack === prompt.pack) || ((p.pack === prompt.pack) === (best.pack === prompt.pack) && p.answers.length > best.answers.length);
     if (better) best = p;
   }
   return best ? `That's ${LABELS[best.id]}, not ${mine}` : null;
