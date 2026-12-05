@@ -1,7 +1,7 @@
 import { Room, freshState, dailyNumber, LOOKS } from "./shared/room.js";
 import { PACKS, TIERS } from "./shared/prompts.js";
-import { stumpy, COLORS, TOPS } from "./avatar.js?v=6";
-import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=6";
+import { stumpy, COLORS, TOPS } from "./avatar.js?v=7";
+import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=7";
 
 const params = new URLSearchParams(location.search);
 const API = params.get("api") || "https://api.stumpr.party";

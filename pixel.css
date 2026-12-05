@@ -259,3 +259,55 @@ body.solo-daily .podium-grid { grid-template-columns: 1fr; max-width: 640px; mar
 .tier.shared { background: #5e4f80; }
 @media (max-width: 620px) { .tiers { grid-template-columns: repeat(3, 1fr); } }
 
+
+/* ---------- v7: lobby, answer tiles, round results ---------- */
+/* lobby: players big on the left, settings right, a short chat under the players */
+#lobby .lobby-grid { grid-template-columns: 1.5fr 1fr; align-items: start; }
+#lobby .chatbox { grid-column: 1; }
+#lobby .chatbox .chat { height: 120px; }
+#lobby .roomcode b { font-size: 26px; color: #ffd23f; text-shadow: 3px 3px 0 var(--ink); letter-spacing: 4px; }
+#lobbyPlayers { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; margin-bottom: 14px; }
+#lobbyPlayers .who { padding: 10px 6px 10px; background: #fff; }
+#lobbyPlayers .who .stumpy { width: 64px; height: 70px; }
+#lobbyPlayers .who.me { background: #fff6d6; }
+#lobbyPlayers .who.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 118px; background: transparent; box-shadow: none !important; outline: 3px dashed #c9b9ea; outline-offset: -3px; color: #9a8bbb; font-size: 13px; }
+#lobbyPlayers .who.empty::before { content: "+"; font-family: "Press Start 2P", monospace; font-size: 22px; color: #c9b9ea; }
+#lobby .lobby-actions { display: flex; gap: 10px; align-items: stretch; }
+#lobby #startBtn { flex: 1; font-size: 18px; padding: 18px; }
+#lobby .settings { display: grid; gap: 12px; }
+#lobby .settings label:not(.check) { display: grid; gap: 6px; font-size: 13px; color: #6d5f8e; text-transform: uppercase; letter-spacing: 1px; }
+#lobby .settings select { font-size: 16px; text-transform: none; letter-spacing: 0; }
+#lobby .settings label.check { background: var(--paper2); padding: 10px; font-size: 15px; }
+@media (max-width: 760px) { #lobby .lobby-grid { grid-template-columns: 1fr; } }
+
+/* answers while you play: an even grid of tiles, word + rarity on the left, points on the right */
+#mine { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 6px 4px 14px; }
+#mine .chip { margin: 0; width: 100%; min-height: 54px; border-radius: 0; box-sizing: border-box; }
+#mine .chip.ok[class*=" t"] { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "w p" "t p"; align-items: center; column-gap: 10px; row-gap: 2px; padding: 8px 12px; }
+#mine .chip.ok[class*=" t"] b { grid-area: w; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mine .chip.ok[class*=" t"] em { grid-area: t; justify-self: start; font-size: 8px; padding: 3px 6px; background: rgba(0, 0, 0, .22); }
+#mine .chip.ok[class*=" t"] .cp { grid-area: p; font-size: 14px; background: rgba(0, 0, 0, .18); padding: 8px 8px; }
+#mine .chip.ok:not([class*=" t"]) { display: flex; align-items: center; padding: 8px 12px; font-size: 17px; }
+#mine .chip.no { opacity: .9; padding: 8px 12px; justify-content: center; }
+#mine .chip.no s { font-size: 15px; }
+
+/* round results: the top three side by side like a podium, everything else in small tiles */
+.topthree { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: end; margin-bottom: 14px; }
+.topthree h3 { grid-column: 1 / -1; margin: 0; }
+.topthree .top { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 14px 10px; margin: 0; min-height: 150px; justify-content: center; }
+.topthree .top.first { min-height: 180px; }
+.topthree .top:nth-child(3) { order: 1; } .topthree .top:nth-child(2) { order: 2; } .topthree .top:nth-child(4) { order: 3; }
+.topthree .top .place { font-size: 30px; line-height: 1; }
+.topthree .top .tt { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.topthree .top .tt b { font-family: "Press Start 2P", monospace; font-size: 15px; line-height: 1.4; word-break: break-word; }
+.topthree .top .tt span { font-size: 13px; }
+.topthree .top .who2 { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; }
+.topthree .top .who2 .stumpy { width: 30px; height: 33px; }
+.topthree .top .who2 small { display: none; }
+.groups { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.group { padding: 8px 10px; display: grid; gap: 4px; }
+.group .gt { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group .faces .stumpy { width: 22px; height: 24px; }
+.group .gm { display: flex; justify-content: space-between; font-size: 12px; }
+.group .pts { font-family: "Press Start 2P", monospace; font-size: 11px; }
+@media (max-width: 620px) { .topthree .top { order: 0 !important; } .topthree { grid-template-columns: 1fr; } .topthree .top, .topthree .top.first { min-height: 0; } }
