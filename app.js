@@ -421,7 +421,8 @@ function renderPlay() {
     $("promptQ").textContent = g.q;
     $("promptLetter").textContent = g.letter ? `Starts with ${g.letter}` : "";
     $("ansHint").classList.remove("show");
-    $("ansInput").value = ""; $("ansInput").placeholder = g.type === "hive" ? "Your 3 most obvious answers…" : "Type an answer, press Enter";
+    $("ansInput").value = ""; $("ansInput").disabled = false;
+    $("ansInput").placeholder = g.one ? (g.type === "hive" ? "What will everyone say?" : "Your one rarest answer…") : g.type === "hive" ? "Your 3 most obvious answers…" : "Type an answer, press Enter";
     setTimeout(() => $("ansInput").focus(), 30);
   }
   const old = prev?.game?.mine?.length ?? 0;
@@ -445,6 +446,18 @@ function renderPlay() {
   if (fresh || shown > g.mine.length) $("mine").innerHTML = g.mine.map((a) => chip(a, false)).reverse().join("");
   else if (g.mine.length > shown) $("mine").insertAdjacentHTML("afterbegin", g.mine.slice(shown).map((a) => chip(a, true)).reverse().join(""));
   const okN = g.mine.filter((a) => a.ok).length;
+  if (g.one) {
+    const locked = okN > 0;
+    if (locked && !$("ansInput").disabled) { $("ansInput").disabled = true; $("ansInput").placeholder = "Locked in ✓"; }
+    $("mineCount").textContent = locked ? "Locked in ✓" : g.mine.length ? "Misses are free, try again" : "One answer. Make it rare.";
+    const pot = g.mine.find((a) => a.ok)?.pts || 0;
+    $("potential").textContent = pot ? `${fmt(pot)} pts if nobody else says it` : "";
+    const done = P(v.you)?.done;
+    $("doneBtn").textContent = done ? "Waiting for the others…" : "Skip";
+    $("doneBtn").disabled = !!done;
+    $("playPlayers").innerHTML = v.players.filter((p) => !p.left).map((p) => whoCard(p, { mood: p.done ? "happy" : "think", bubble: `<span class="bubble ${p.done ? "done" : ""}">${p.done ? "✓" : "…"}</span>` })).join("");
+    return;
+  }
   $("mineCount").textContent = g.type === "hive" ? `${g.mine.length}/3 answers` : `${okN} answer${okN === 1 ? "" : "s"}${g.mine.length > okN ? ` · ${g.mine.length - okN} missed` : ""}`;
   const pot = g.mine.reduce((n, a) => n + (a.pts || 0), 0);
   $("potential").textContent = !pot ? "" : g.daily ? `${fmt(pot)} pts this round` : `up to ${fmt(pot)} pts if nobody shares`;

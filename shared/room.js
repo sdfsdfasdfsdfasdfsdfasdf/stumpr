@@ -9,7 +9,14 @@ const QUICK_SIZE = 4;
 const SOLO_BOTS = 3;
 const BOT_NAMES = ["Milo", "Juno", "Pixel", "Ziggy", "Nova", "Bean", "Waffles", "Taco", "Echo", "Rex", "Luna", "Mochi", "Biscuit", "Noodle", "Sprocket", "Kiwi", "Dot", "Banjo"];
 const T = { intro: 3000, hive: 25000, revealBase: 7000, revealEach: 450, revealMax: 22000, quickStart: 15000, quickAgain: 25000, lobbyGrace: 20000, empty: 90000 };
-const MAX_ANSWERS = 40, HIVE_ANSWERS = 3, BONUS = 1000;
+const MAX_ANSWERS = 40, HIVE_ANSWERS = 3, BONUS = 1000, MAX_TRIES = 12;
+// what each round type means when everyone gets just one answer
+const ONE_NOTES = {
+  classic: "One answer each. The rarer it is, the more it scores. Same answer as someone? You split it.",
+  letter: "One answer, and it must start with the letter. Points ×1.5.",
+  hive: "Flip it! Say what most people will say. You score for everyone who matches you.",
+  double: "The last round. One answer, and it counts twice.",
+};
 export const TYPES = {
   classic: { name: "Stump them", note: "Rare answers score big. Shared answers split the points.", mult: 1 },
   letter: { name: "Letter Lock", note: "Every answer must start with the letter. Points ×1.5.", mult: 1.5 },
@@ -205,7 +212,10 @@ export class Room {
     this.s.botAt = t.length ? Math.min(...t) : 0;
   }
 
-  limit() { return this.round().type === "hive" ? HIVE_ANSWERS : MAX_ANSWERS; }
+  // the main game: one answer each, go for the rarest. The Daily keeps the many-answer rules.
+  one() { return this.s.kind !== "daily"; }
+  limit() { return this.one() ? MAX_TRIES : this.round().type === "hive" ? HIVE_ANSWERS : MAX_ANSWERS; }
+  locked(id) { return (this.s.game.answers[id] || []).some((a) => a.k >= 0 && !a.bad); }
 
   // returns an error for the player, or nothing
   answer(id, text, now) {
@@ -216,6 +226,8 @@ export class Room {
     const t = cleanText(text, 40);
     if (!t || !/[\p{L}\p{N}]/u.test(t)) return;
     const mine = (g.answers[id] ||= []);
+    if (this.one() && this.locked(id)) return "Your answer is locked in.";
+    if (this.one() && mine.length >= MAX_TRIES) return "Out of tries!";
     if (mine.length >= this.limit()) return r.type === "hive" ? "That's your 3 for Hivemind." : "That's plenty!";
     const prompt = PROMPT_BY_ID[r.pid];
     const k = find(prompt, t);
@@ -224,6 +236,8 @@ export class Room {
     if (k >= 0 && r.letter && firstLetter(prompt.answers[k][0]) !== r.letter.toLowerCase()) a.bad = "letter";
     if (k < 0) { const w = why(prompt, t); if (w) a.why = w; }
     mine.push(a);
+    // a miss costs nothing; a real answer locks you in
+    if (this.one()) { if (this.locked(id) && !g.done.includes(id)) { g.done.push(id); this.checkDone(now); } return; }
     if (g.done.includes(id)) g.done = g.done.filter((x) => x !== id);
   }
 
@@ -232,7 +246,8 @@ export class Room {
   checkDone(now) {
     const s = this.s, g = s.game;
     if (!g) return;
-    const people = this.humans().filter((p) => p.connected);
+    // with one answer each, wait for the bots to lock in too
+    const people = this.one() && s.phase === "play" ? s.players.filter((p) => !p.left && (p.bot || p.connected)) : this.humans().filter((p) => p.connected);
     if (s.phase === "play" && people.length && people.every((p) => g.done.includes(p.id))) s.deadline = Math.min(s.deadline, now + 800);
     if (s.phase === "reveal" && people.length && people.every((p) => g.next.includes(p.id))) s.deadline = Math.min(s.deadline, now + 400);
   }
@@ -350,7 +365,7 @@ export class Room {
     const prompt = PROMPT_BY_ID[r.pid];
     const mine = g.answers[b.id] || [];
     const goal = r.type === "hive" ? HIVE_ANSWERS : Math.round(3 + b.skill * 7);
-    if (mine.length >= goal) { delete g.botNext[b.id]; return; }
+    if (this.one() ? this.locked(b.id) || mine.length >= MAX_TRIES : mine.length >= goal) { delete g.botNext[b.id]; return; }
     let idx = prompt.answers.map((_, i) => i).filter((i) => !mine.some((a) => a.k === i));
     if (r.letter) idx = idx.filter((i) => firstLetter(prompt.answers[i][0]) === r.letter.toLowerCase());
     if (!idx.length) { delete g.botNext[b.id]; return; }
@@ -483,7 +498,8 @@ export class Room {
     if (r) {
       const prompt = PROMPT_BY_ID[r.pid];
       v.game.type = r.type; v.game.typeName = TYPES[r.type].name; v.game.typeNote = TYPES[r.type].note; v.game.letter = r.letter || null;
-      v.game.limit = r.type === "hive" ? HIVE_ANSWERS : MAX_ANSWERS;
+      v.game.limit = this.one() ? 1 : r.type === "hive" ? HIVE_ANSWERS : MAX_ANSWERS;
+      if (this.one()) { v.game.one = true; v.game.typeNote = ONE_NOTES[r.type]; }
       v.game.span = s.phase === "intro" ? T.intro : s.phase === "play" ? this.playTime() : 0;
       if (s.phase !== "intro") v.game.q = prompt.q;
       const n = prompt.answers.length, mult = TYPES[r.type].mult, hive = r.type === "hive";
