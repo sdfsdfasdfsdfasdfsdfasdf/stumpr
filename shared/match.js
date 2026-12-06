@@ -154,3 +154,59 @@ export function letters(prompt, min = 5) {
 }
 
 export { PROMPTS };
+
+/* ---------- lucky autocorrect ---------- */
+
+// how alike two keys look, 0 to 1, weighting a shared start (Jaro-Winkler)
+function alike(a, b) {
+  const win = Math.max(0, Math.floor(Math.max(a.length, b.length) / 2) - 1);
+  const ma = new Array(a.length).fill(false), mb = new Array(b.length).fill(false);
+  let m = 0;
+  for (let i = 0; i < a.length; i++) {
+    for (let j = Math.max(0, i - win); j < Math.min(b.length, i + win + 1); j++) {
+      if (mb[j] || a[i] !== b[j]) continue;
+      ma[i] = mb[j] = true; m++; break;
+    }
+  }
+  if (!m) return 0;
+  let t = 0, j = 0;
+  for (let i = 0; i < a.length; i++) {
+    if (!ma[i]) continue;
+    while (!mb[j]) j++;
+    if (a[i] !== b[j]) t++;
+    j++;
+  }
+  const jaro = (m / a.length + m / b.length + (m - t / 2) / m) / 3;
+  let p = 0;
+  while (p < 4 && a[p] && a[p] === b[p]) p++;
+  return jaro + p * 0.1 * (1 - jaro);
+}
+
+// share of neighbouring letter pairs two keys have in common, 0 to 1
+function pairs(a, b) {
+  const bag = new Map();
+  for (let i = 0; i < a.length - 1; i++) { const p = a.slice(i, i + 2); bag.set(p, (bag.get(p) || 0) + 1); }
+  let n = 0;
+  for (let i = 0; i < b.length - 1; i++) { const p = b.slice(i, i + 2); if (bag.get(p) > 0) { bag.set(p, bag.get(p) - 1); n++; } }
+  return (2 * n) / (a.length + b.length - 2);
+}
+
+// a generous second guess for a miss, so "greeby" can land on "Gruene": same first letter,
+// about the same length, and looking a lot alike. Returns the answer's index, or -1.
+export function lucky(prompt, text) {
+  const k = key(text);
+  if (k.length < 4) return -1;
+  const need = k.length <= 5 ? 0.87 : 0.82;
+  let best = -1, bestS = need;
+  for (const [ak, i] of index(prompt).list) {
+    const gap = Math.abs(ak.length - k.length);
+    if (ak.length < 5 || ak[0] !== k[0] || gap > (k.length <= 5 ? 1 : 3)) continue;
+    // a real word that only starts the same ("house" for Houston) is not a typo
+    if (gap >= 2 && (ak.startsWith(k) || k.startsWith(ak))) continue;
+    // and most letter pairs shared, and not too many edits apart, so real words rarely sneak in
+    if (pairs(k, ak) < 0.5 || distance(k, ak, Math.floor(Math.max(k.length, ak.length) * 0.4)) > Math.floor(Math.max(k.length, ak.length) * 0.4)) continue;
+    const s = alike(k, ak);
+    if (s > bestS || (s === bestS && best >= 0 && i < best)) { bestS = s; best = i; }
+  }
+  return best;
+}

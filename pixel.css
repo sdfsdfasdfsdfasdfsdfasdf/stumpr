@@ -600,3 +600,14 @@ body.solo-daily .pheads { visibility: hidden; min-height: 8px; }
 .intro .count { margin-top: 4px; animation: cpop .35s steps(3); }
 @keyframes cpop { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
 @media (max-width: 560px) { .intro { padding-top: 24px; gap: 12px; } .intro .intro-note { font-size: 15px; } .intro .intro-letter:not(:empty) { width: 110px; height: 110px; font-size: 60px; } }
+
+/* ---------- lucky autocorrect ---------- */
+#fx .burst .lk{display:block;font-size:11px;line-height:1.6;font-style:normal;color:#3ddc97;letter-spacing:.02em}
+#fx .burst .lk s{color:#cfc6e6;opacity:.8}
+#fx .lucky{position:fixed;left:50%;top:calc(36% - 160px);z-index:61;transform:translateX(-50%) rotate(-8deg);
+  font-family:"Press Start 2P",monospace;font-size:28px;color:#3ddc97;background:#140b2b;border:4px solid #3ddc97;
+  padding:10px 16px;box-shadow:6px 6px 0 #0a0518;animation:luckystamp 2s steps(10) forwards;pointer-events:none}
+@keyframes luckystamp{0%{opacity:0;transform:translateX(-50%) rotate(-8deg) scale(2.4)}12%{opacity:1;transform:translateX(-50%) rotate(-8deg) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) rotate(-8deg) scale(1)}}
+.chip.lucky{outline:2px dashed #3ddc97;outline-offset:2px}
+@media (max-width:560px){#fx .lucky{font-size:18px;top:calc(36% - 130px)}}
+@media (prefers-reduced-motion:reduce){#fx .lucky{animation:none;opacity:0}}
