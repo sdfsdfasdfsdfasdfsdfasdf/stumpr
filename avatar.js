@@ -1,4 +1,4 @@
-// Pixel blobs on a 20×22 grid. look = { c: colour index, t: top index }.
+// Pixel question marks on a 20×22 grid. look = { c: colour index, t: top index }.
 export const COLORS = ["#ff4f9a", "#ffd23f", "#3ddc97", "#38b6ff", "#9b6bff", "#ff7a45", "#00d1c1", "#ff5c5c", "#b8e04a", "#f78fd6"];
 export const TOPS = ["Nothing", "Party hat", "Crown", "Beanie", "Propeller cap", "Wizard hat", "Grad cap", "Headphones", "Bow", "Top hat", "Halo", "Thinking cap"];
 
@@ -11,9 +11,10 @@ const shade = (hex, f) => {
   return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => ch(v).toString(16).padStart(2, "0")).join("");
 };
 
-// the body: first and last filled column for rows 6..20
-const BODY = { 6: [6, 13], 7: [4, 15], 8: [3, 16], 9: [2, 17], 10: [2, 17], 11: [2, 17], 12: [2, 17], 13: [2, 17], 14: [2, 17], 15: [2, 17], 16: [2, 17], 17: [2, 17], 18: [3, 16], 19: [4, 15], 20: [6, 13] };
-const inBody = (x, y) => BODY[y] && x >= BODY[y][0] && x <= BODY[y][1];
+// the body: a chunky question mark. Filled column spans per row; the hook is the left arm stopping short in row 12
+const BODY = { 5: [[7, 12]], 6: [[5, 14]], 7: [[3, 16]], 8: [[2, 17]], 9: [[2, 17]], 10: [[2, 17]], 11: [[2, 17]], 12: [[2, 4], [10, 17]], 13: [[11, 16]], 14: [[10, 14]], 15: [[8, 12]], 16: [[8, 11]], 19: [[8, 11]], 20: [[8, 11]] };
+const span = (x, y) => (BODY[y] || []).find(([a, b]) => x >= a && x <= b);
+const inBody = (x, y) => !!span(x, y);
 
 // hats: rows of 20 characters from the top, "." is see-through
 const TOP = [
@@ -36,22 +37,22 @@ const THINK = ["..............kkkkkk", "..............kwvvwk", "..............kw
 function face(mood) {
   const px = [];
   const put = (x, y, c) => px.push([x, y, c]);
-  // eyes: white 2×3 with a dark pupil
-  for (const ex of [6, 12]) for (let y = 11; y <= 13; y++) { put(ex, y, "w"); put(ex + 1, y, "w"); }
-  if (mood === "sad") for (const ex of [6, 12]) { put(ex, 11, "c"); put(ex + 1, 11, "c"); put(ex, 12, "k"); put(ex + 1, 12, "k"); put(ex, 13, "c"); put(ex + 1, 13, "c"); }
-  else if (mood === "think") for (const ex of [6, 12]) { put(ex + 1, 11, "k"); }
-  else if (mood === "wow") for (const ex of [6, 12]) { put(ex, 12, "k"); put(ex + 1, 12, "k"); put(ex, 13, "k"); put(ex + 1, 13, "k"); }
-  else for (const ex of [6, 12]) { put(ex + 1, 12, "k"); put(ex + 1, 13, "k"); }
+  // eyes: white 2×3 with a dark pupil, high in the bulb
+  for (const ex of [6, 12]) for (let y = 7; y <= 9; y++) { put(ex, y, "w"); put(ex + 1, y, "w"); }
+  if (mood === "sad") for (const ex of [6, 12]) { put(ex, 7, "c"); put(ex + 1, 7, "c"); put(ex, 8, "k"); put(ex + 1, 8, "k"); put(ex, 9, "c"); put(ex + 1, 9, "c"); }
+  else if (mood === "think") for (const ex of [6, 12]) { put(ex + 1, 7, "k"); }
+  else if (mood === "wow") for (const ex of [6, 12]) { put(ex, 8, "k"); put(ex + 1, 8, "k"); put(ex, 9, "k"); put(ex + 1, 9, "k"); }
+  else for (const ex of [6, 12]) { put(ex + 1, 8, "k"); put(ex + 1, 9, "k"); }
   // brows
-  if (mood === "think") { put(5, 9, "k"); put(6, 9, "k"); put(7, 10, "k"); put(12, 10, "k"); put(13, 9, "k"); put(14, 9, "k"); }
-  if (mood === "sad") { put(6, 10, "k"); put(7, 9, "k"); put(12, 9, "k"); put(13, 10, "k"); }
+  if (mood === "think") { put(5, 5, "k"); put(6, 5, "k"); put(7, 6, "k"); put(12, 6, "k"); put(13, 5, "k"); put(14, 5, "k"); }
+  if (mood === "sad") { put(6, 6, "k"); put(7, 5, "k"); put(12, 5, "k"); put(13, 6, "k"); }
   // cheeks
-  for (const x of [4, 15]) put(x, 15, "pk");
-  // mouths
-  if (mood === "wow") { for (let y = 15; y <= 17; y++) { put(9, y, "k"); put(10, y, "k"); } put(9, 17, "pk"); put(10, 17, "pk"); }
-  else if (mood === "sad") { put(9, 16, "k"); put(10, 16, "k"); put(8, 17, "k"); put(11, 17, "k"); }
-  else if (mood === "think") { put(8, 17, "k"); put(9, 17, "k"); put(10, 16, "k"); put(11, 16, "k"); }
-  else { put(7, 15, "k"); put(12, 15, "k"); for (let x = 8; x <= 11; x++) put(x, 16, "k"); put(9, 16, "pk"); put(10, 16, "pk"); }
+  for (const x of [4, 15]) put(x, 10, "pk");
+  // mouths, kept in the bulb above the hook
+  if (mood === "wow") { put(9, 10, "k"); put(10, 10, "k"); put(9, 11, "pk"); put(10, 11, "pk"); put(8, 11, "k"); put(11, 11, "k"); }
+  else if (mood === "sad") { put(9, 10, "k"); put(10, 10, "k"); put(8, 11, "k"); put(11, 11, "k"); }
+  else if (mood === "think") { put(8, 11, "k"); put(9, 11, "k"); put(10, 10, "k"); put(11, 10, "k"); }
+  else { put(7, 10, "k"); put(12, 10, "k"); for (let x = 8; x <= 11; x++) put(x, 11, "k"); put(9, 11, "pk"); put(10, 11, "pk"); }
   return px;
 }
 
@@ -62,11 +63,11 @@ export function stumpy(look = {}, mood = "happy") {
   const grid = Array.from({ length: H }, () => Array(W).fill(null));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (inBody(x, y)) {
-      const [a, b] = BODY[y];
-      grid[y][x] = (x >= b - 1 && y >= 9) || y >= 19 ? "lo" : (y <= 9 && x <= a + 2 && x >= a + 1) || (y === 8 && x === 5) ? "hi" : "body";
+      const [a, b] = span(x, y);
+      grid[y][x] = (x >= b - 1 && y >= 8) || y === 20 || y === 16 || (y === 12 && x <= 4) ? "lo" : (y <= 8 && x <= a + 2 && x >= a + 1) || (y === 7 && x === 5) ? "hi" : "body";
     } else if (inBody(x - 1, y) || inBody(x + 1, y) || inBody(x, y - 1) || inBody(x, y + 1)) grid[y][x] = "k";
   }
-  for (const x of [4, 5, 6, 13, 14, 15]) grid[21][x] = "k";
+
   for (const [x, y, c] of face(mood)) grid[y][x] = c;
   const over = (rows) => rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== "." && y < H) grid[y][x] = ch; }));
   over(TOP[look.t] || []);
