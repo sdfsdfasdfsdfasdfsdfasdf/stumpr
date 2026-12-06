@@ -666,3 +666,28 @@ body::after { content: none !important; }
   .wtag { font-size: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .eav .stumpy { animation: none; } }
+
+/* ---------- round intro take 3: the question first, twists as tags ---------- */
+.intro-q { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(760px, 100%); padding: 22px 20px 26px; background: var(--ink); text-align: center; box-shadow: 0 0 0 4px #ff4f9a, var(--drop); animation: cpop .4s steps(4) both; }
+.intro-q small { font-family: "Press Start 2P", monospace; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; padding: 6px 8px; background: #ffd23f; color: var(--ink); }
+.intro-q span { font-family: "Press Start 2P", monospace; font-size: clamp(18px, 3.6vw, 32px); line-height: 1.45; color: #fff; text-shadow: 3px 3px 0 #ff4f9a, 6px 6px 0 #000; }
+.intro-tags { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.intro-tags:empty { display: none; }
+.itag { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 14px; background: var(--paper); color: var(--ink); box-shadow: var(--ring), var(--drop); animation: cpop .4s steps(4) .25s both; }
+.itag b { font-family: "Press Start 2P", monospace; font-weight: 400; font-size: 12px; }
+.itag small { font-size: 13px; color: #5e4f80; }
+.itag.letter { box-shadow: 0 0 0 4px #38b6ff, var(--drop); } .itag.double { box-shadow: 0 0 0 4px #ffd23f, var(--drop); } .itag.hive { box-shadow: 0 0 0 4px #3ddc97, var(--drop); }
+.intro .intro-letter:not(:empty) { width: 110px; height: 110px; font-size: 64px; }
+.intro-go { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.intro-go small { font-family: "Press Start 2P", monospace; font-size: 9px; color: #cfc6e6; letter-spacing: 1px; text-transform: uppercase; }
+.intro .count { width: 84px; height: 84px; font-size: 40px; }
+
+/* the timer: one solid bar with the seconds on it, no stripes */
+#game .timer { position: relative; height: 28px; background: var(--ink); box-shadow: var(--ring); animation: none; }
+#game .timer i { display: block; height: 100%; background: #3ddc97 !important; box-shadow: inset 0 4px 0 rgba(255, 255, 255, .3) !important; transform-origin: left; }
+#game .timer.mid i { background: #ffd23f !important; }
+#game .timer.hurry i { background: #ff5c5c !important; }
+#game .timer b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: "Press Start 2P", monospace; font-size: 13px; font-weight: 400; color: #fff; text-shadow: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink), 2px 2px 0 var(--ink); }
+#game .timer.hurry b { color: #fff; }
+#game .time { display: none !important; }
+@media (max-width: 560px) { .intro-q { padding: 16px 12px 18px; } .itag b { font-size: 10px; } .intro .count { width: 64px; height: 64px; font-size: 30px; } }

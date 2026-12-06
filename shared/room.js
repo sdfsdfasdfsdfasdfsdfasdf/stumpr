@@ -506,7 +506,7 @@ export class Room {
       v.game.limit = this.one() ? 1 : r.type === "hive" ? HIVE_ANSWERS : MAX_ANSWERS;
       if (this.one()) { v.game.one = true; v.game.typeNote = ONE_NOTES[r.type]; }
       v.game.span = s.phase === "intro" ? T.intro : s.phase === "play" ? this.playTime() : 0;
-      if (s.phase !== "intro") v.game.q = prompt.q;
+      v.game.q = prompt.q;
       const n = prompt.answers.length, mult = TYPES[r.type].mult, hive = r.type === "hive";
       v.game.cat = PACKS[prompt.pack]?.name || "";
       // rarity and points show the moment an answer lands (before any splitting); Hivemind keeps them hidden

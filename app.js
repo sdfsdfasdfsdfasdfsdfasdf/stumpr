@@ -443,8 +443,14 @@ function renderGame() {
   $("timerBar").parentElement.style.visibility = phase === "reveal" ? "hidden" : "visible";
   if (phase === "intro") {
     $("introRound").innerHTML = `<b>${g.daily ? `Daily #${g.daily}` : g.round + 1 === g.rounds ? "Final round" : `Round ${g.round + 1} of ${g.rounds}`}</b>${g.daily ? "" : `<span>${Array.from({ length: g.rounds }, (_, i) => `<i class="${i < g.round ? "past" : i === g.round ? "now" : ""}"></i>`).join("")}</span>`}`;
-    $("introType").textContent = `${ICON[g.type]} ${g.typeName}`;
-    $("introNote").textContent = g.typeNote;
+    $("introQ").innerHTML = `${g.cat ? `<small>${esc(g.cat)}</small>` : ""}<span>${esc(g.q || "")}</span>`;
+    // the round's twists, only when it has any
+    const tags = [];
+    if (g.type === "letter") tags.push(["letter", `${ICON.letter} Letter Lock`, `starts with ${g.letter} · points ×1.5`]);
+    if (g.type === "double") tags.push(["double", `${ICON.double} Double Stakes`, "points ×2"]);
+    if (g.type === "hive") tags.push(["hive", `${ICON.hive} Hivemind`, "match the crowd"]);
+    if (g.letter && g.type !== "letter") tags.push(["letter", `${ICON.letter} Starts with ${g.letter}`, ""]);
+    $("introTags").innerHTML = tags.map(([k, name, note]) => `<span class="itag ${k}"><b>${name}</b>${note ? `<small>${esc(note)}</small>` : ""}</span>`).join("");
     $("introLetter").textContent = g.letter || "";
     if (prev?.phase !== "intro") { sfx.go(); $("ansInput").value = ""; }
   }
@@ -738,6 +744,7 @@ function frame() {
     const hurry = view.phase === "play" && left < 6000;
     $("timerBar").parentElement.classList.toggle("hurry", hurry);
     $("timeLeft").textContent = s; $("timeLeft").classList.toggle("hurry", hurry);
+    if ($("timerNum").textContent !== String(s)) $("timerNum").textContent = s;
     if (hurry && s !== lastTick && s > 0) { lastTick = s; sfx.tick(); }
   }
   if (view.phase === "lobby" && view.kind === "quick" && startsAt) $("lobbyNote").textContent = `Quick play starts in ${Math.max(0, Math.ceil((startsAt - performance.now()) / 1000))}s. Bots fill empty seats.`;

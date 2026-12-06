@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=23">
-<link rel="stylesheet" href="pixel.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="pixel.css?v=24">
 </head>
 <body>
 <div id="set" aria-hidden="true"></div>
@@ -99,14 +99,14 @@
     <div class="roundinfo"><span id="roundNo">Round 1 of 5</span><span id="roundType" class="badge"></span></div>
     <div id="myScore" class="myscore">0</div>
   </div>
-  <div class="timer"><i id="timerBar"></i></div>
+  <div class="timer"><i id="timerBar"></i><b id="timerNum"></b></div>
 
   <section id="introView" class="intro">
     <div class="intro-round" id="introRound"></div>
-    <div class="intro-type" id="introType"></div>
-    <p class="intro-note" id="introNote"></p>
+    <div class="intro-q" id="introQ"></div>
+    <div class="intro-tags" id="introTags"></div>
     <div class="intro-letter" id="introLetter"></div>
-    <div class="count" id="introCount">3</div>
+    <div class="intro-go"><small>Answer in</small><div class="count" id="introCount">3</div></div>
   </section>
 
   <section id="playView" class="play">
@@ -185,6 +185,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="fx" aria-hidden="true"></div>
 
-<script type="module" src="app.js?v=23"></script>
+<script type="module" src="app.js?v=24"></script>
 </body>
 </html>
