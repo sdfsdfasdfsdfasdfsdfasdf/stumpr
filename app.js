@@ -1,6 +1,6 @@
 import { Room, freshState, dailyNumber, LOOKS } from "./shared/room.js";
 import { PACKS, TIERS } from "./shared/prompts.js";
-import { createMusic } from "./music.js?v=10";
+import { createMusic } from "./music.js?v=12";
 import { stumpy, COLORS, TOPS } from "./avatar.js?v=8";
 import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=8";
 
