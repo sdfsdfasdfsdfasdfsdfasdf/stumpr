@@ -13,59 +13,44 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
-<link rel="stylesheet" href="pixel.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="pixel.css?v=11">
 </head>
 <body>
 <div id="sky" aria-hidden="true"></div>
 
 <!-- home -->
 <main id="home" class="screen on">
-  <header class="hero">
-    <div class="logo"><span id="logoMark"></span><h1>stumpr</h1></div>
-    <p class="tag">Think of what <b>nobody else</b> can.</p>
-    <p class="live"><i></i><span id="liveCount">Party word game · up to 20 players</span></p>
+  <header class="hero2">
+    <h1 class="title" aria-label="stumpr"><span>S</span><span>T</span><span>U</span><span>M</span><span>P</span><span>R</span><i>?</i></h1>
+    <p class="tag2">Name the answer <b>nobody else</b> will.</p>
+    <p class="live2"><i></i><span id="liveCount">Party word game · up to 20 players</span></p>
   </header>
 
-  <section class="card start">
-    <div class="me-row">
-      <button id="meBtn" class="me-avatar" type="button" aria-label="Change your look"></button>
-      <div class="me-name">
-        <label for="name">Your name</label>
-        <input id="name" maxlength="16" placeholder="e.g. Hazel" autocomplete="nickname">
-        <button id="customise" class="link" type="button">Change your look</button>
-      </div>
+  <section class="panel">
+    <div class="namebar">
+      <label for="name">Name</label>
+      <input id="name" maxlength="16" placeholder="Type your name" autocomplete="nickname">
     </div>
-    <button id="quick" class="btn big go" type="button">Quick Play <small id="quickCount">jump into a game</small></button>
-    <div class="row2">
-      <button id="create" class="btn" type="button">Create a room</button>
-      <button id="find" class="btn" type="button">Find a room <small id="openCount"></small></button>
+    <button id="quick" class="btn playbtn" type="button"><span class="pl">▶ Play</span><small id="quickCount">jump into a game</small></button>
+    <div class="modes">
+      <button id="daily" class="mode m-daily" type="button"><span class="mi" aria-hidden="true">🧩</span><b>Daily</b><small id="dailyNo"></small></button>
+      <button id="solo" class="mode m-bots" type="button"><span class="mi" aria-hidden="true">🤖</span><b>Bots</b><small>practice</small></button>
+      <button id="create" class="mode m-create" type="button"><span class="mi" aria-hidden="true">🎉</span><b>Party</b><small>make a room</small></button>
+      <button id="find" class="mode m-find" type="button"><span class="mi" aria-hidden="true">🔍</span><b>Browse</b><small id="openCount">open rooms</small></button>
     </div>
-    <div class="row2">
-      <button id="daily" class="btn daily" type="button"><span class="di" aria-hidden="true">🧩</span><span class="dt">Daily Stump<small id="dailyNo"></small></span></button>
-      <button id="solo" class="btn" type="button">Play with bots</button>
-    </div>
-    <form id="joinForm" class="join">
+    <form id="joinForm" class="join2">
       <input id="code" maxlength="6" placeholder="ROOM CODE" autocapitalize="characters" autocomplete="off" spellcheck="false">
       <button class="btn small" type="submit">Join</button>
     </form>
   </section>
 
-  <section class="how card">
-    <h2>How it works</h2>
-    <ol class="steps">
-      <li><b>One prompt.</b> Everyone gets the same one, like <em>“Name a fruit”</em>.</li>
-      <li><b>One answer.</b> You only get one, so make it count. Typos are fine. Misses are free, try again.</li>
-      <li><b>Go rare.</b> The rarer it is, the more it scores. Say the same as someone and you <b>split</b> it.</li>
-    </ol>
-    <div class="tiers" id="tierLegend"></div>
-    <div class="rounds">
-      <div><b>🔒 Letter Lock</b>Only answers starting with one letter. ×1.5</div>
-      <div><b>🐝 Hivemind</b>Flip it: say what everyone else will.</div>
-      <div><b>💥 Double Stakes</b>The last round counts twice.</div>
-      <div><b>🧠 Big Brain</b>+1,000 for the best answer only you found.</div>
-    </div>
+  <section class="how2">
+    <div class="hstep"><span class="hn">1</span><b>Same prompt</b><p>Everyone gets it. <em>“Name a fruit.”</em></p></div>
+    <div class="hstep"><span class="hn">2</span><b>One answer</b><p>Misses are free. Your first real answer locks in.</p></div>
+    <div class="hstep"><span class="hn">3</span><b>Go rare</b><p><span class="ex e0">Apple <s>500</s> ÷3</span> <span class="ex e4">Durian 7,500</span></p></div>
   </section>
+  <div class="tiers" id="tierLegend" hidden></div>
   <button id="achBtn" class="ach-btn" type="button">🏆 Achievements <b id="achCount">0/12</b></button>
   <footer class="foot">
     <button id="sound" class="link" type="button">Sound: on</button> · <button id="music" class="link" type="button">Music: on</button> · <a href="mailto:hello@stumpr.party">Contact</a> · <span>© 2026 Stumpr</span>
@@ -84,6 +69,7 @@
       <div id="lobbyPlayers" class="crowd"></div>
       <div class="lobby-actions">
         <button id="addBot" class="btn small" type="button">+ Add bot</button>
+        <button id="customise" class="btn small" type="button">🎨 Your look</button>
         <button id="startBtn" class="btn go" type="button">Start game</button>
       </div>
       <p id="lobbyNote" class="note"></p>
@@ -192,6 +178,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="fx" aria-hidden="true"></div>
 
-<script type="module" src="app.js?v=10"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>

@@ -334,3 +334,64 @@ body.solo-daily .podium-grid { grid-template-columns: 1fr; max-width: 640px; mar
 /* music on/off, always in reach */
 .music-fab { position: fixed; right: 12px; bottom: 12px; z-index: 30; width: 40px; height: 40px; font: 18px/1 "Press Start 2P", monospace; background: #ffd23f; color: var(--ink); border: 0; cursor: pointer; box-shadow: 0 -4px 0 var(--ink), 0 4px 0 var(--ink), -4px 0 0 var(--ink), 4px 0 0 var(--ink), 4px 8px 0 rgba(0,0,0,.35); }
 .music-fab.off { background: #8a86a8; text-decoration: line-through; }
+
+/* ---------- home, take 2: a big block title, one panel, colourful mode tiles ---------- */
+#home { max-width: 760px; display: none; }
+#home.on { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.hero2 { text-align: center; padding: 14px 0 0; }
+.title { display: flex; justify-content: center; align-items: flex-end; gap: 8px; margin: 0; font-size: clamp(30px, 8vw, 62px); line-height: 1; }
+.title span { --c: #ff4f9a; display: grid; place-items: center; width: 1.45em; height: 1.45em; background: var(--c); color: #fff; text-shadow: 3px 3px 0 var(--ink);
+  box-shadow: var(--ring), inset -6px -6px 0 rgba(0,0,0,.25), inset 6px 6px 0 rgba(255,255,255,.35), 8px 8px 0 rgba(10,0,30,.55);
+  animation: wave 1.6s steps(2) infinite; }
+.title span:nth-child(1) { --c: #ff4f9a; animation-delay: 0s; transform: rotate(-4deg); }
+.title span:nth-child(2) { --c: #ff9d2e; animation-delay: .12s; }
+.title span:nth-child(3) { --c: #ffd23f; animation-delay: .24s; color: var(--ink); text-shadow: 3px 3px 0 #fff8; }
+.title span:nth-child(4) { --c: #38d98a; animation-delay: .36s; transform: rotate(3deg); }
+.title span:nth-child(5) { --c: #3fa7ff; animation-delay: .48s; }
+.title span:nth-child(6) { --c: #9b5cff; animation-delay: .6s; transform: rotate(-3deg); }
+.title i { font-style: normal; color: #ffd23f; text-shadow: 4px 4px 0 var(--ink); font-size: .9em; margin-left: 4px; animation: bounceq 1s steps(2) infinite; }
+@keyframes wave { 50% { translate: 0 -6px; } }
+@keyframes bounceq { 50% { translate: 0 -10px; rotate: 12deg; } }
+.tag2 { font-size: clamp(18px, 3.4vw, 24px); color: #fff; margin: 22px 0 10px; text-shadow: 3px 3px 0 var(--ink); }
+.tag2 b { color: #ffd23f; }
+.live2 { display: inline-flex; align-items: center; gap: 10px; margin: 0; background: rgba(10,0,30,.55); color: #c9f7df; padding: 8px 14px; font-family: "Press Start 2P", monospace; font-size: 10px; box-shadow: 0 -3px 0 #5ef0a8, 0 3px 0 #5ef0a8, -3px 0 0 #5ef0a8, 3px 0 0 #5ef0a8; }
+.live2 i { width: 10px; height: 10px; background: #5ef0a8; animation: blink 1s steps(1) infinite; }
+
+.panel { width: min(520px, calc(100% - 16px)); background: var(--paper); color: var(--ink); padding: 18px 18px 16px; display: grid; gap: 14px; box-shadow: var(--ring), var(--drop); }
+.namebar { display: grid; grid-template-columns: auto 1fr; align-items: stretch; }
+.namebar label { display: grid; place-items: center; background: var(--ink); color: #ffd23f; font-family: "Press Start 2P", monospace; font-size: 10px; padding: 0 12px; margin: 4px 0 4px 4px; }
+.namebar input { margin: 4px 4px 4px 0; font-size: 20px; padding: 12px; }
+.btn.playbtn { --c: #ffd23f; width: calc(100% - 8px); display: flex; flex-direction: column; align-items: center; padding: 18px 16px 14px; }
+.btn.playbtn .pl { font-size: clamp(22px, 5vw, 30px); text-shadow: 3px 3px 0 #fff9; }
+.btn.playbtn small { font-size: 14px; opacity: .75; margin-top: 8px; }
+.btn.playbtn:hover .pl { animation: nudge .5s steps(2) infinite; display: inline-block; }
+@keyframes nudge { 50% { translate: 4px 0; } }
+.modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 4px; }
+.mode { --c: #ece0ff; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border: 0; cursor: pointer; background: var(--c); color: var(--ink); font: inherit;
+  box-shadow: var(--ring), inset -4px -4px 0 rgba(0,0,0,.22), inset 4px 4px 0 rgba(255,255,255,.5), 5px 5px 0 rgba(10,0,30,.45); }
+.mode:hover { filter: brightness(1.07); translate: 0 -2px; }
+.mode:active { translate: 3px 3px; box-shadow: var(--ring), inset 4px 4px 0 rgba(0,0,0,.22); }
+.mode .mi { font-size: 26px; line-height: 1; }
+.mode b { font-family: "Press Start 2P", monospace; font-size: 10px; }
+.mode small { font-size: 13px; opacity: .75; line-height: 1.1; text-align: center; }
+.m-daily { --c: #5ef0a8; } .m-bots { --c: #8fd0ff; } .m-create { --c: #ff9ccb; } .m-find { --c: #ffc27a; }
+.join2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; border-top: 4px dashed #e2d4f7; padding-top: 12px; }
+.join2 input { font-family: "Press Start 2P", monospace; font-size: 14px; letter-spacing: 5px; text-align: center; padding: 12px; }
+
+.how2 { width: min(760px, calc(100% - 16px)); display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.hstep { position: relative; background: rgba(10,0,30,.5); color: #fff; padding: 22px 14px 14px; text-align: center; box-shadow: 0 -4px 0 #ffffff33, 0 4px 0 #ffffff33, -4px 0 0 #ffffff33, 4px 0 0 #ffffff33; }
+.hstep .hn { position: absolute; top: -14px; left: 50%; translate: -50% 0; width: 28px; height: 28px; display: grid; place-items: center; background: #ffd23f; color: var(--ink); font-family: "Press Start 2P", monospace; font-size: 12px; box-shadow: var(--ring); }
+.hstep b { font-family: "Press Start 2P", monospace; font-size: 11px; color: #ffd23f; display: block; margin-bottom: 8px; }
+.hstep p { margin: 0; font-size: 16px; line-height: 1.35; opacity: .9; }
+.hstep em { color: #8fd0ff; font-style: normal; }
+.ex { display: inline-block; padding: 2px 6px; margin: 4px 2px 0; font-size: 14px; color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+.ex.e0 { background: #d9d2e9; } .ex.e4 { background: #ffd23f; }
+.ex s { opacity: .6; }
+#home .ach-btn { margin: 0; }
+#home .foot { margin-top: 0; }
+@media (max-width: 620px) {
+  .modes { grid-template-columns: repeat(2, 1fr); }
+  .how2 { grid-template-columns: 1fr; gap: 22px; }
+  .title { gap: 5px; }
+}
+@media (max-width: 620px) { .live2 { font-size: 8px; white-space: nowrap; } }

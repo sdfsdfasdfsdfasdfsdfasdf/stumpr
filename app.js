@@ -159,11 +159,10 @@ const send = (m) => link && link.send(m);
 
 /* ---------- home ---------- */
 
-$("logoMark").innerHTML = stumpy({ c: 4, t: 11 }, "think");
 const myName = () => $("name").value.trim().slice(0, 16) || "Player";
 $("name").value = store(localStorage, "stumpr.name") || "";
 $("name").oninput = () => store(localStorage, "stumpr.name", $("name").value.trim());
-const drawMe = () => { $("meBtn").innerHTML = stumpy(look); };
+const drawMe = () => {};
 drawMe();
 
 $("tierLegend").innerHTML = TIERS.map((t, i) => `<div class="tier t${i}"><b>${t.name}</b>${fmt(t.pts)}</div>`).join("") + `<div class="tier shared"><b>Shared ×3</b>÷ 3</div>`;
@@ -232,7 +231,7 @@ async function refreshCounts() {
     const r = await api("/rooms");
     $("liveCount").textContent = r.playing ? `${fmt(r.playing)} playing now` : "Be the first one in!";
     $("quickCount").textContent = r.quick ? `${r.quick} in quick play` : "jump into a game";
-    $("openCount").textContent = r.open.length ? `${r.open.length} open` : "";
+    $("openCount").textContent = r.open.length ? `${r.open.length} open now` : "open rooms";
   } catch {}
 }
 refreshCounts(); setInterval(refreshCounts, 15000);
@@ -260,7 +259,7 @@ function customise() {
   const save = () => { store(localStorage, "stumpr.look", JSON.stringify(look)); drawMe(); send({ t: "look", look }); };
   draw();
 }
-$("meBtn").onclick = $("customise").onclick = customise;
+$("customise").onclick = customise;
 
 /* ---------- achievements ---------- */
 
