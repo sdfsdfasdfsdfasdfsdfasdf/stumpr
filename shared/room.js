@@ -42,7 +42,7 @@ export function freshState(code, kind, now) {
   return {
     code, kind, // "party" | "quick" | "solo" | "daily"
     open: false, players: [], hostId: null, nextId: 1,
-    settings: { rounds: 5, time: 45, pack: "classic", mix: true },
+    settings: { rounds: 5, time: 45, pack: "classic", mix: true, mode: "one" },
     phase: "lobby", game: null, deadline: 0, botAt: 0, startAt: 0, emptyAt: now + T.empty,
     chat: [], chatId: 0, stamp: 0, recent: [],
   };
@@ -213,7 +213,7 @@ export class Room {
   }
 
   // the main game: one answer each, go for the rarest. The Daily keeps the many-answer rules.
-  one() { return this.s.kind !== "daily"; }
+  one() { return this.s.kind !== "daily" && this.s.settings.mode !== "many"; }
   limit() { return this.one() ? MAX_TRIES : this.round().type === "hive" ? HIVE_ANSWERS : MAX_ANSWERS; }
   locked(id) { return (this.s.game.answers[id] || []).some((a) => a.k >= 0 && !a.bad); }
 
@@ -408,6 +408,7 @@ export class Room {
         if ([30, 45, 60, 90].includes(m.time)) s.settings.time = m.time;
         if (PACKS[m.pack]) s.settings.pack = m.pack;
         if (typeof m.mix === "boolean") s.settings.mix = m.mix;
+        if (m.mode === "one" || m.mode === "many") s.settings.mode = m.mode;
         if (typeof m.open === "boolean" && s.kind === "party") s.open = m.open;
         return;
       case "ans":

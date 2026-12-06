@@ -334,8 +334,8 @@ function render(v) {
 /* ---------- lobby ---------- */
 
 $("setPack").innerHTML = Object.entries(PACKS).map(([k, p]) => `<option value="${k}">${p.name}: ${p.note}</option>`).join("");
-const sendSettings = () => send({ t: "settings", pack: $("setPack").value, rounds: +$("setRounds").value, time: +$("setTime").value, mix: $("setMix").checked, open: $("setOpen").checked });
-for (const id of ["setPack", "setRounds", "setTime", "setMix", "setOpen"]) $(id).onchange = sendSettings;
+const sendSettings = () => send({ t: "settings", mode: $("setMode").value, pack: $("setPack").value, rounds: +$("setRounds").value, time: +$("setTime").value, mix: $("setMix").checked, open: $("setOpen").checked });
+for (const id of ["setMode", "setPack", "setRounds", "setTime", "setMix", "setOpen"]) $(id).onchange = sendSettings;
 $("addBot").onclick = () => send({ t: "addbot" });
 $("startBtn").onclick = () => send({ t: "start" });
 $("copyLink").onclick = async () => {
@@ -366,7 +366,7 @@ function renderLobby() {
   $("lobbyNote").textContent = quick ? (v.startsIn ? `Quick play starts in ${Math.ceil(v.startsIn / 1000)}s. Bots fill empty seats.` : "Waiting for players…")
     : local ? "Add more bots if you like, then start." : host ? "Share the code or invite link. Start whenever you like, even alone." : "Waiting for the host to start…";
   const s = v.settings;
-  for (const [id, val] of [["setPack", s.pack], ["setRounds", s.rounds], ["setTime", s.time]]) { $(id).value = String(val); $(id).disabled = !host || quick; }
+  for (const [id, val] of [["setMode", s.mode || "one"], ["setPack", s.pack], ["setRounds", s.rounds], ["setTime", s.time]]) { $(id).value = String(val); $(id).disabled = !host || quick; }
   $("setMix").checked = s.mix; $("setMix").disabled = !host || quick;
   $("setOpen").checked = v.open; $("setOpen").disabled = !host;
   $("openWrap").hidden = v.kind !== "party";
