@@ -2,7 +2,7 @@ import { Room, freshState, dailyNumber, LOOKS } from "./shared/room.js";
 import { PACKS, TIERS } from "./shared/prompts.js";
 import { createMusic } from "./music.js?v=12";
 import { stumpy, COLORS, TOPS } from "./avatar.js?v=9";
-import { startCrew, startClouds } from "./crew.js?v=3";
+import { startStage } from "./stage.js?v=2";
 import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=8";
 
 const params = new URLSearchParams(location.search);
@@ -45,7 +45,7 @@ for (let i = 0; i < 18; i++) {
   $("sky").append(f);
 }
 
-startClouds($("sky")); startCrew($("crew"));
+startStage($("set"));
 
 function confetti(n = 120) {
   const cols = ["#ffd23f", "#3ddc97", "#ff4f9a", "#38b6ff", "#9b6bff", "#fffaf2"];
