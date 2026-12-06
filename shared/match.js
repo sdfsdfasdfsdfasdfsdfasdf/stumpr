@@ -191,7 +191,7 @@ function pairs(a, b) {
   return (2 * n) / (a.length + b.length - 2);
 }
 
-// a generous second guess for a miss, so "greeby" can land on "Gruene": same first letter,
+// autocorrect for a miss, so "greeby" can land on "Green Bay": same first letter,
 // about the same length, and looking a lot alike. Returns the answer's index, or -1.
 export function lucky(prompt, text) {
   const k = key(text);

@@ -62,8 +62,7 @@ function rarityBurst(tier, word, pts, typed) {
   const add = (cls, html = "", ms = 2600) => { const d = document.createElement("div"); d.className = cls; d.style.setProperty("--c", c); d.innerHTML = html; fx.append(d); setTimeout(() => d.remove(), ms); return d; };
   if (tier >= 3) add("flash", "", 600);
   if (tier === 4) add("rays", "", 2600);
-  add(`burst b${tier}`, `<span class="bt">${TIERS[tier].name}${"!".repeat(Math.max(0, tier - 1))}</span><b>${esc(word)}</b><em>+${fmt(pts)}</em>${typed ? `<span class="lk"><s>${esc(typed)}</s> → close enough!</span>` : ""}`, 2600);
-  if (typed) add("lucky", "LUCKY!", 2000);
+  add(`burst b${tier}`, `<span class="bt">${TIERS[tier].name}${"!".repeat(Math.max(0, tier - 1))}</span><b>${esc(word)}</b><em>+${fmt(pts)}</em>${typed ? `<span class="lk"><s>${esc(typed)}</s> Did you mean ${esc(word)}?</span>` : ""}`, 2600);
   const sparks = [0, 0, 10, 20, 36][tier];
   for (let i = 0; i < sparks; i++) {
     const s = add("spark", "", 1000), a = (i / sparks) * Math.PI * 2, r = 90 + Math.random() * (tier * 50);
@@ -98,7 +97,6 @@ const sfx = {
   no: () => tone(160, 0.18, "square", 0.06),
   tick: () => tone(1200, 0.04, "square", 0.04),
   go: () => [523, 659, 784].forEach((f, i) => tone(f, 0.14, "triangle", 0.12, i * 0.09)),
-  lucky: () => [988, 784, 988, 1319].forEach((f, i) => tone(f, 0.09, "square", 0.06, i * 0.07)),
   tier: (t) => tone([330, 440, 554, 698, 880][t] || 440, 0.16, "triangle", 0.1),
   win: () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, 0.2, "triangle", 0.12, i * 0.12)),
 };
@@ -477,18 +475,17 @@ function renderPlay() {
     else {
       // every answer lands with its rarity and points straight away
       sfx.tier(last.tier); if (last.tier >= 3) setTimeout(() => sfx.tier(4), 120);
-      if (last.lucky) sfx.lucky();
       if (g.one) rarityBurst(last.tier, last.as || last.t, last.pts, last.lucky && last.t);
       else {
         floatText(`+${fmt(last.pts)}`, $("ansInput"), `f${last.tier}`);
-        if (last.lucky) toast(`🍀 Lucky! “${last.t}” → ${last.as}`);
+        if (last.lucky) { if (last.tier === 4) confetti(40); toast(`Did you mean ${last.as}?`); }
         else if (last.tier === 4) { confetti(40); toast(`🤯 STUMPER! “${last.as}”`); }
         else if (last.tier === 3) toast(`🔥 Rare one: “${last.as}”`);
       }
     }
   }
   const chip = (a, isNew) => a.ok && a.tier !== null
-    ? `<span class="chip ok t${a.tier}${isNew ? " new" : ""}${a.lucky ? " lucky" : ""}"${a.lucky ? ` title="You typed “${esc(a.t)}”"` : ""}><b>${a.lucky ? "🍀 " : ""}${esc(a.as || a.t)}</b><em>${TIERS[a.tier].name}</em><span class="cp">${fmt(a.pts)}</span></span>`
+    ? `<span class="chip ok t${a.tier}${isNew ? " new" : ""}"${a.lucky ? ` title="You typed “${esc(a.t)}”"` : ""}><b>${esc(a.as || a.t)}</b><em>${TIERS[a.tier].name}</em><span class="cp">${fmt(a.pts)}</span></span>`
     : a.ok ? `<span class="chip ok${isNew ? " new" : ""}">${esc(a.t)}${a.as && a.as.toLowerCase() !== a.t.toLowerCase() ? ` <span class="as">→ ${esc(a.as)}</span>` : ""}</span>`
     : `<span class="chip no${a.why ? " has-why" : ""}${isNew ? " new" : ""}"><s>${esc(a.t)}</s><small class="why">${esc(a.bad === "letter" ? `doesn't start with ${g.letter}` : a.why || "not on our list")}</small></span>`;
   const shown = $("mine").childElementCount;

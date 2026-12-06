@@ -234,7 +234,7 @@ export class Room {
     if (k >= 0 ? mine.some((a) => a.k === k) : mine.some((a) => a.k < 0 && key(a.t) === key(t))) return "You already said that.";
     const a = { t, k, at: now - (s.deadline - this.playTime()) };
     if (k >= 0 && r.letter && firstLetter(prompt.answers[k][0]) !== r.letter.toLowerCase()) a.bad = "letter";
-    // a miss we know nothing about gets a lucky second look
+    // a miss we know nothing about gets an autocorrect: "Did you mean …?"
     if (k < 0 && !why(prompt, t)) { const l = lucky(prompt, t); if (l >= 0 && !mine.some((x) => x.k === l)) { a.k = l; a.lucky = true; if (r.letter && firstLetter(prompt.answers[l][0]) !== r.letter.toLowerCase()) a.bad = "letter"; } }
     if (a.k < 0) { const w = why(prompt, t); if (w) a.why = w; }
     mine.push(a);
