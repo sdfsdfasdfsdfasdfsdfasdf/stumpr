@@ -42,10 +42,24 @@ export class Lobby extends DurableObject {
   async quick() {
     const now = Date.now();
     const all = await this.rooms();
-    // fill the busiest quick game first, so people end up together; late joiners are fine mid-game
+    const room = (c) => all[c];
+    // first choice: a game already going that welcomes strangers, as early in its run as possible,
+    // never on its last round, and a round that's starting or being played over one being revealed
+    const stage = (r) => (r.phase === "intro" ? 0 : r.phase === "play" ? 1 : 2);
     let code = Object.keys(all)
-      .filter((c) => all[c].kind === "quick" && all[c].count < 12 && now - all[c].at < 120000)
-      .sort((a, b) => (all[b].waiting - all[a].waiting) || all[b].count - all[a].count)[0];
+      .filter((c) => {
+        const r = room(c);
+        return (r.kind === "quick" || (r.kind === "party" && r.open)) && !r.waiting && r.count > 0 && r.count < 12
+          && r.rounds > 1 && r.round >= 0 && r.round < r.rounds - 1 && now - r.at < 180000;
+      })
+      .sort((a, b) => {
+        const ra = room(a), rb = room(b);
+        return ra.round / ra.rounds - rb.round / rb.rounds || stage(ra) - stage(rb) || rb.at - ra.at || rb.count - ra.count;
+      })[0];
+    // then a quick game about to start, the busiest first, so people end up together
+    if (!code) code = Object.keys(all)
+      .filter((c) => room(c).kind === "quick" && room(c).waiting && room(c).count < 12 && now - room(c).at < 120000)
+      .sort((a, b) => room(b).count - room(a).count)[0];
     if (!code) code = newCode(6);
     all[code] = { ...(all[code] || { kind: "quick", waiting: true, name: "" }), count: (all[code]?.count || 0) + 1, at: now };
     await this.ctx.storage.put("rooms", all);
@@ -173,6 +187,7 @@ export class GameRoom extends DurableObject {
     await this.tellLobby(s.code, {
       kind: s.kind, open: s.open, count: room.humans().filter((p) => p.connected).length,
       waiting: !room.inPlay(), name: host ? host.name : "", pack: s.settings.pack,
+      phase: s.phase, round: s.game ? s.game.round : -1, rounds: s.game ? s.game.rounds.length : 0,
     });
   }
 

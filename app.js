@@ -345,6 +345,8 @@ function render(v) {
   music.tune(phase === "play" || phase === "intro" ? "play" : "menu");
   const screen = phase === "lobby" ? "lobby" : phase === "podium" ? "podium" : "game";
   if (!$(screen).classList.contains("on")) show(screen);
+  // landed in a game that was already going
+  if (!prev && v.game && phase !== "podium" && v.kind !== "daily" && v.kind !== "solo") toast(`You jumped in at round ${v.game.round + 1} of ${v.game.rounds}. Go!`);
   document.body.classList.toggle("solo-daily", v.kind === "daily");
   noteBubbles();
   renderChat();
@@ -617,14 +619,33 @@ function renderScores(el, deltas) {
 
 /* ---------- podium ---------- */
 
+// places with ties: two players on the same score share a place
+const place = (ranked, id) => { const p = ranked.find((x) => x.id === id); return p ? 1 + ranked.filter((x) => x.score > p.score).length : 0; };
+const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+
+// the final podium: third rises first, then second, then the winner under a spotlight
+function endStage(ranked) {
+  const top = ranked.slice(0, 3);
+  const at = [1.1, 0.6, 0.15];
+  return `<div class="epod n${top.length}">${top.map((p, i) => {
+    const pl = place(ranked, p.id);
+    return `<div class="ecol c${i + 1} pl${Math.min(pl, 3)}${p.id === view.you ? " mine" : ""}" style="animation-delay:${at[i]}s">
+      ${pl === 1 ? `<div class="beam" style="animation-delay:${at[i] + 0.4}s"></div>` : ""}
+      <div class="eav">${pl === 1 ? `<span class="wtag" style="animation-delay:${at[i] + 0.5}s">${ranked.filter((x) => place(ranked, x.id) === 1).length > 1 ? "Tied!" : "Winner"}</span>` : ""}${stumpy(p.look, pl === 1 ? "wow" : "happy")}</div>
+      <div class="ecard"><b>${esc(p.name)}</b><span>${fmt(p.score)}</span></div>
+      <div class="estep"><span>${pl}</span></div>
+    </div>`;
+  }).join("")}</div>`;
+}
+
 function renderPodium() {
   const v = view, g = v.game;
   const fresh = prev?.phase !== "podium";
   const ranked = [...v.players].filter((p) => !p.left || p.score).sort((a, b) => b.score - a.score);
   if (fresh) {
-    $("stage").innerHTML = g.daily ? "" : ranked.slice(0, 3).map((p, i) => `<div class="step p${i + 1}">${stumpy(p.look, i === 0 ? "wow" : "happy")}<div class="block"><b>${i + 1}</b></div><div class="nm">${esc(p.name)}</div><div class="sc">${fmt(p.score)}</div></div>`).join("");
-    if (ranked[0]?.id === v.you && ranked.length > 1) { confetti(); sfx.win(); }
-    else sfx.go();
+    $("stage").innerHTML = g.daily ? "" : endStage(ranked);
+    const won = place(ranked, v.you) === 1 && ranked.length > 1;
+    setTimeout(() => { if (view?.phase !== "podium") return; if (won) { confetti(); sfx.win(); } else { confetti(50); sfx.go(); } }, 1500);
     const myScore = P(v.you)?.score || 0;
     celebrate(record((s) => {
       s.games = (s.games || 0) + 1;
@@ -638,7 +659,17 @@ function renderPodium() {
     }));
     if (g.daily) finishDaily(myScore, g.daily);
   }
-  $("podiumTitle").textContent = g.daily ? `Daily Stump #${g.daily}` : ranked[0] ? `${ranked[0].name} wins!` : "Final scores";
+  const firsts = ranked.filter((p) => place(ranked, p.id) === 1);
+  const meWon = firsts.some((p) => p.id === v.you) && ranked.length > 1;
+  const title = g.daily ? `Daily Stump #${g.daily}` : firsts.length > 1 ? "It's a tie!" : meWon ? "You win!" : firsts[0] ? `${firsts[0].name} wins!` : "Final scores";
+  const sub = g.daily ? "" : firsts.length > 1 ? firsts.map((p) => esc(p.name)).join(" & ") + ` on ${fmt(firsts[0].score)}` : firsts[0] ? `with ${fmt(firsts[0].score)} points` : "";
+  $("podiumTitle").textContent = g.daily ? "Daily done" : "Game over";
+  $("endHead").innerHTML = `<span class="rtags"><span class="rtag">${g.daily ? "Daily" : "Final results"}</span><small class="rcat">${g.rounds} rounds</small>${v.settings?.pack && PACKS[v.settings.pack] ? `<small class="rcat">${esc(PACKS[v.settings.pack].name)}</small>` : ""}</span><span class="rq">${esc(title)}</span>${sub ? `<small class="esub">${sub}</small>` : ""}`;
+  // your game, unless it was just you
+  const me = P(v.you), myPlace = place(ranked, v.you);
+  const gap = firsts[0] ? firsts[0].score - (me?.score || 0) : 0;
+  const tc = ["", "q4", "q1", "q2"][myPlace] || "q3";
+  $("myGame").innerHTML = g.daily || ranked.length < 2 || !me ? "" : `<div class="mr ${tc}" style="animation-delay:1.9s">${stumpy(me.look, myPlace === 1 ? "wow" : myPlace <= 3 ? "happy" : "sad")}<div class="mrt"><small>Your game</small><b>${myPlace === 1 ? (firsts.length > 1 ? "Tied for 1st!" : "You won it!") : `${ordinal(myPlace)} of ${ranked.length}`}</b></div><em>${myPlace === 1 ? "Champion" : gap ? `${fmt(gap)} behind` : "So close"}</em><span class="mrp">${fmt(me.score)}</span></div>`;
   renderScores($("finalScores"), false);
   $("bestTitle").textContent = g.daily ? "Your rarest finds" : "Big Brain moments";
   $("bestList").innerHTML = g.best.length ? g.best.map((b) => `<li><b>“${esc(b.text)}”</b>${g.daily ? "" : esc(P(b.pid)?.name || "?") + " · "}${esc(b.q)}</li>`).join("") : `<li class="note">${g.daily ? "No rare ones today. Go deeper tomorrow!" : "No lone deep cuts this game."}</li>`;

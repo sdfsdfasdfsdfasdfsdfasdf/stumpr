@@ -611,3 +611,58 @@ body.solo-daily .pheads { visibility: hidden; min-height: 8px; }
 #set canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
 #sky { display: none; }
 body::after { content: none !important; }
+
+/* ---------- end screen take 2 ---------- */
+#podium { padding-bottom: 24px; }
+#podium .topbar .roundinfo { font-size: 12px; color: #fff; text-shadow: none; }
+#podium .end-head { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 6px 4px 8px; padding: 16px 18px 20px; text-align: center; background: var(--ink); color: #fff; box-shadow: 0 0 0 4px #ff4f9a, var(--drop); }
+#podium .end-head:empty { display: none; }
+#podium .rtags { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+#podium .rtag, #podium .rcat { font-family: "Press Start 2P", monospace; font-size: 9px; line-height: 1; padding: 6px 8px; letter-spacing: 1px; text-transform: uppercase; }
+#podium .rtag { background: #ff4f9a; color: #fff; } #podium .rcat { background: #ffd23f; color: var(--ink); }
+#podium .rq { font-family: "Press Start 2P", monospace; font-size: clamp(20px, 4.4vw, 40px); line-height: 1.3; color: #ffd23f; text-shadow: 4px 4px 0 #ff4f9a, 8px 8px 0 #000; animation: cpop .5s steps(4) both; }
+#podium .esub { font-family: "Press Start 2P", monospace; font-size: 10px; color: #cfc6e6; line-height: 1.5; }
+
+#podium .stage { display: block; min-height: 0; margin: 0 4px 14px; }
+.epod { display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); justify-content: center; align-items: end; gap: 10px; padding-top: 34px; }
+.epod.n1 { grid-template-columns: minmax(0, 220px); } .epod.n2 { grid-template-columns: repeat(2, minmax(0, 200px)); }
+.ecol { position: relative; display: flex; flex-direction: column; align-items: stretch; animation: podrise .6s steps(5) both; }
+.ecol.c1 { order: 2; } .ecol.c2 { order: 1; } .ecol.c3 { order: 3; }
+.epod.n2 .ecol.c1 { order: 1; } .epod.n2 .ecol.c2 { order: 2; }
+.eav { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
+.eav .stumpy { width: 86px; height: 95px; animation: phop .9s steps(1) infinite; }
+.ecol.pl1 .eav .stumpy { width: 116px; height: 128px; animation-duration: .55s; }
+.wtag { font-family: "Press Start 2P", monospace; font-size: 10px; padding: 6px 8px; margin-bottom: 6px; background: #ffd23f; color: var(--ink); box-shadow: 0 0 0 3px var(--ink); animation: cpop .4s steps(3) both; }
+.beam { position: absolute; left: 50%; top: -60px; width: 220px; height: 260px; transform: translateX(-50%); z-index: 0; pointer-events: none;
+  background: linear-gradient(#fff6c855, #fff6c811); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); animation: beamon .3s steps(2) both; }
+@keyframes beamon { from { opacity: 0; } to { opacity: 1; } }
+.ecard { position: relative; z-index: 1; margin: 6px 4px 0; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--paper); color: var(--ink); box-shadow: var(--ring); text-align: center; }
+.ecard b { font-family: "Press Start 2P", monospace; font-weight: 400; font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+.ecard span { font-family: "Press Start 2P", monospace; font-size: 10px; color: #5e4f80; }
+.ecol.pl1 .ecard b { font-size: 13px; }
+.ecol.mine .ecard { box-shadow: 0 -4px 0 #fff, 0 4px 0 #fff, -4px 0 0 #fff, 4px 0 0 #fff, 0 0 0 8px var(--ink); }
+.estep { display: flex; justify-content: center; padding-top: 14px; margin: 4px 4px 0; box-shadow: var(--ring); background: linear-gradient(var(--sl), var(--sl)) top / 100% 10px no-repeat, linear-gradient(var(--sd), var(--sd)) bottom / 100% 10px no-repeat, var(--sm); }
+.estep span { font-family: "Press Start 2P", monospace; font-size: 30px; color: var(--ink); text-shadow: 3px 3px 0 rgba(255, 255, 255, .45); }
+.pl1 .estep { height: 130px; --sl: #fff0a0; --sm: #ffd23f; --sd: #d9a400; } .pl1 .estep span { font-size: 42px; }
+.pl2 .estep { height: 92px; --sl: #fff; --sm: #cfd3ea; --sd: #9fa4c4; }
+.pl3 .estep { height: 64px; --sl: #ffd0a6; --sm: #e0965a; --sd: #b06a30; }
+#podium .myround { margin: 0 4px; } #podium .myround .mr { margin: 0 0 16px; }
+
+#podium .podium-grid { margin: 0 4px; }
+#podium .best li { padding: 10px 12px; background: #f1e9ff; box-shadow: inset 4px 0 0 #ffd23f; font-size: 13px; line-height: 1.5; }
+#podium .best li b { font-family: "Press Start 2P", monospace; font-weight: 400; font-size: 11px; margin-bottom: 6px; color: var(--ink); }
+#podium .best li.note { background: none; box-shadow: none; }
+#podium .podium-foot { position: sticky; bottom: 12px; z-index: 6; margin: 18px 4px 0; padding: 10px; background: var(--ink); box-shadow: 0 0 0 4px #ff4f9a, var(--drop); }
+#podium .podium-foot .btn.go { font-size: 14px; padding: 16px 30px; }
+#podium .podium-foot .note { font-family: "Press Start 2P", monospace; font-size: 9px; color: #fff; }
+#podium .podium-foot .note:empty { display: none; }
+@media (max-width: 560px) {
+  .epod { gap: 4px; padding-top: 24px; }
+  .eav .stumpy { width: 58px; height: 64px; } .ecol.pl1 .eav .stumpy { width: 78px; height: 86px; }
+  .ecard b, .ecol.pl1 .ecard b { font-size: 9px; } .ecard span { font-size: 8px; }
+  .pl1 .estep { height: 92px; } .pl2 .estep { height: 66px; } .pl3 .estep { height: 46px; }
+  .estep span { font-size: 20px; } .pl1 .estep span { font-size: 28px; }
+  .beam { width: 140px; height: 200px; }
+  .wtag { font-size: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .eav .stumpy { animation: none; } }
