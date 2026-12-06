@@ -465,3 +465,33 @@ body.solo-daily .podium-grid { grid-template-columns: 1fr; max-width: 640px; mar
   #game .crowd.mini .who { width: 70px; }
   #game .crowd.mini .who .stumpy { width: 54px; height: 59px; }
 }
+
+/* ---------- lock-in burst: the rarer the answer, the bigger the show ---------- */
+#fx .burst { position: absolute; left: 50%; top: 36%; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 30px; background: var(--ink); border: 4px solid var(--c); box-shadow: 0 0 0 4px var(--ink), 8px 8px 0 4px #000a; min-width: 260px; text-align: center; font-family: "Press Start 2P", monospace; animation: burst 1.8s steps(10) forwards; }
+#fx .burst .bt { font-size: 20px; color: var(--c); letter-spacing: 2px; text-shadow: 4px 4px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink); }
+#fx .burst b { font-size: 16px; font-weight: 400; color: #fffaf2; max-width: 80vw; overflow-wrap: anywhere; }
+#fx .burst em { font-style: normal; font-size: 18px; color: var(--c); text-shadow: 3px 3px 0 var(--ink); }
+#fx .burst.b2 .bt { font-size: 26px; }
+#fx .burst.b3 .bt { font-size: 34px; }
+#fx .burst.b3 em, #fx .burst.b4 em { font-size: 20px; }
+#fx .burst.b4 { animation-duration: 2.5s; }
+#fx .burst.b4 .bt { font-size: 44px; animation: rainbow .48s steps(1) infinite; }
+@keyframes burst {
+  0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; }
+  14% { transform: translate(-50%, -50%) scale(1.3); opacity: 1; }
+  24% { transform: translate(-50%, -50%) scale(1); }
+  80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -80%) scale(1); opacity: 0; }
+}
+@keyframes rainbow { 0% { color: #ffd23f; } 25% { color: #ff4f9a; } 50% { color: #38b6ff; } 75% { color: #3ddc97; } }
+#fx .spark { position: absolute; left: 50%; top: 36%; width: 8px; height: 8px; background: var(--c); box-shadow: 3px 3px 0 var(--ink); animation: spark .9s steps(6) forwards; }
+@keyframes spark { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+#fx .flash { position: absolute; inset: 0; background: var(--c); opacity: 0; animation: flash .5s steps(3) forwards; }
+@keyframes flash { 0% { opacity: .5; } 100% { opacity: 0; } }
+#fx .rays { position: absolute; left: 50%; top: 36%; width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax; background: repeating-conic-gradient(#ffd23f40 0 10deg, transparent 10deg 20deg); animation: rays 2.5s steps(20) forwards; }
+@keyframes rays { 0% { transform: rotate(0) scale(.2); opacity: 0; } 15% { opacity: 1; } 100% { transform: rotate(60deg) scale(1); opacity: 0; } }
+#game.quake3 { animation: quake .45s steps(4); }
+#game.quake4 { animation: quake .65s steps(6); }
+@keyframes quake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-6px, 4px); } 50% { transform: translate(6px, -5px); } 75% { transform: translate(-4px, -3px); } }
+@media (prefers-reduced-motion: reduce) { #game.quake3, #game.quake4 { animation: none; } #fx .spark, #fx .rays { display: none; } }
+@media (max-width: 600px) { #fx .burst.b3 .bt { font-size: 22px; } #fx .burst.b4 .bt { font-size: 28px; } }

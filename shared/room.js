@@ -42,7 +42,7 @@ export function freshState(code, kind, now) {
   return {
     code, kind, // "party" | "quick" | "solo" | "daily"
     open: false, players: [], hostId: null, nextId: 1,
-    settings: { rounds: 5, time: 45, pack: "classic", mix: true, mode: "one" },
+    settings: { rounds: 5, time: 45, oneTime: 15, pack: "classic", mix: true, mode: "one" },
     phase: "lobby", game: null, deadline: 0, botAt: 0, startAt: 0, emptyAt: now + T.empty,
     chat: [], chatId: 0, stamp: 0, recent: [],
   };
@@ -202,7 +202,7 @@ export class Room {
   startPlay(now) {
     const s = this.s, g = s.game, r = this.round();
     s.phase = "play"; s.stamp++;
-    s.deadline = now + (r.type === "hive" ? T.hive : s.settings.time * 1000) + (s.kind === "daily" ? 0 : 0);
+    s.deadline = now + this.playTime();
     for (const p of s.players) if (p.bot) g.botNext[p.id] = now + between(2200, 6000);
     this.setBotAt();
   }
@@ -241,7 +241,8 @@ export class Room {
     if (g.done.includes(id)) g.done = g.done.filter((x) => x !== id);
   }
 
-  playTime() { return this.round().type === "hive" ? T.hive : this.s.settings.time * 1000; }
+  // one-answer rounds are short and snappy; many-answer rounds use the longer timer
+  playTime() { return this.one() ? (this.s.settings.oneTime || 15) * 1000 : this.round().type === "hive" ? T.hive : this.s.settings.time * 1000; }
 
   checkDone(now) {
     const s = this.s, g = s.game;
@@ -406,6 +407,7 @@ export class Room {
         if (!host || this.inPlay()) return;
         if ([3, 5, 7].includes(m.rounds)) s.settings.rounds = m.rounds;
         if ([30, 45, 60, 90].includes(m.time)) s.settings.time = m.time;
+        if ([10, 15, 20].includes(m.time)) s.settings.oneTime = m.time;
         if (PACKS[m.pack]) s.settings.pack = m.pack;
         if (typeof m.mix === "boolean") s.settings.mix = m.mix;
         if (m.mode === "one" || m.mode === "many") s.settings.mode = m.mode;

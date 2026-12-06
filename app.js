@@ -55,6 +55,23 @@ function confetti(n = 120) {
   }
 }
 
+// locking in your one answer: the rarer it is, the bigger the show
+const TIER_COLOR = ["#cfc6e6", "#6ff0b0", "#7cc0ff", "#d3a6ff", "#ffd23f"];
+function rarityBurst(tier, word, pts) {
+  const fx = $("fx"), c = TIER_COLOR[tier];
+  const add = (cls, html = "", ms = 2600) => { const d = document.createElement("div"); d.className = cls; d.style.setProperty("--c", c); d.innerHTML = html; fx.append(d); setTimeout(() => d.remove(), ms); return d; };
+  if (tier >= 3) add("flash", "", 600);
+  if (tier === 4) add("rays", "", 2600);
+  add(`burst b${tier}`, `<span class="bt">${TIERS[tier].name}${"!".repeat(Math.max(0, tier - 1))}</span><b>${esc(word)}</b><em>+${fmt(pts)}</em>`, 2600);
+  const sparks = [0, 0, 10, 20, 36][tier];
+  for (let i = 0; i < sparks; i++) {
+    const s = add("spark", "", 1000), a = (i / sparks) * Math.PI * 2, r = 90 + Math.random() * (tier * 50);
+    s.style.setProperty("--dx", Math.cos(a) * r + "px"); s.style.setProperty("--dy", Math.sin(a) * r + "px");
+  }
+  if (tier >= 3) { const g = $("game"); g.classList.remove("quake3", "quake4"); void g.offsetWidth; g.classList.add("quake" + tier); setTimeout(() => g.classList.remove("quake" + tier), 700); }
+  if (tier === 4) confetti(80);
+}
+
 function floatText(text, el, cls = "") {
   const r = el.getBoundingClientRect();
   const f = document.createElement("div");
@@ -336,6 +353,14 @@ function render(v) {
 /* ---------- lobby ---------- */
 
 $("setPack").innerHTML = Object.entries(PACKS).map(([k, p]) => `<option value="${k}">${p.name}: ${p.note}</option>`).join("");
+// one-answer rounds get short timers, many-answer rounds the long ones
+const TIMES = { one: [10, 15, 20], many: [30, 45, 60, 90] };
+function timeOptions(mode) {
+  const list = TIMES[mode] || TIMES.one;
+  if ($("setTime").dataset.mode === mode) return;
+  $("setTime").dataset.mode = mode;
+  $("setTime").innerHTML = list.map((t) => `<option value="${t}">${t}s</option>`).join("");
+}
 const sendSettings = () => send({ t: "settings", mode: $("setMode").value, pack: $("setPack").value, rounds: +$("setRounds").value, time: +$("setTime").value, mix: $("setMix").checked, open: $("setOpen").checked });
 for (const id of ["setMode", "setPack", "setRounds", "setTime", "setMix", "setOpen"]) $(id).onchange = sendSettings;
 $("addBot").onclick = () => send({ t: "addbot" });
@@ -368,7 +393,8 @@ function renderLobby() {
   $("lobbyNote").textContent = quick ? (v.startsIn ? `Quick play starts in ${Math.ceil(v.startsIn / 1000)}s. Bots fill empty seats.` : "Waiting for players…")
     : local ? "Add more bots if you like, then start." : host ? "Share the code or invite link. Start whenever you like, even alone." : "Waiting for the host to start…";
   const s = v.settings;
-  for (const [id, val] of [["setMode", s.mode || "one"], ["setPack", s.pack], ["setRounds", s.rounds], ["setTime", s.time]]) { $(id).value = String(val); $(id).disabled = !host || quick; }
+  const mode = s.mode === "many" ? "many" : "one"; timeOptions(mode);
+  for (const [id, val] of [["setMode", mode], ["setPack", s.pack], ["setRounds", s.rounds], ["setTime", mode === "one" ? s.oneTime || 15 : s.time]]) { $(id).value = String(val); $(id).disabled = !host || quick; }
   $("setMix").checked = s.mix; $("setMix").disabled = !host || quick;
   $("setOpen").checked = v.open; $("setOpen").disabled = !host;
   $("openWrap").hidden = v.kind !== "party";
@@ -448,9 +474,12 @@ function renderPlay() {
     else {
       // every answer lands with its rarity and points straight away
       sfx.tier(last.tier); if (last.tier >= 3) setTimeout(() => sfx.tier(4), 120);
-      floatText(`+${fmt(last.pts)}`, $("ansInput"), `f${last.tier}`);
-      if (last.tier === 4) { confetti(40); toast(`🤯 STUMPER! “${last.as}”`); }
-      else if (last.tier === 3) toast(`🔥 Rare one: “${last.as}”`);
+      if (g.one) rarityBurst(last.tier, last.as || last.t, last.pts);
+      else {
+        floatText(`+${fmt(last.pts)}`, $("ansInput"), `f${last.tier}`);
+        if (last.tier === 4) { confetti(40); toast(`🤯 STUMPER! “${last.as}”`); }
+        else if (last.tier === 3) toast(`🔥 Rare one: “${last.as}”`);
+      }
     }
   }
   const chip = (a, isNew) => a.ok && a.tier !== null
