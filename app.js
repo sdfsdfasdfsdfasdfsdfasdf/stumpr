@@ -437,6 +437,7 @@ function renderGame() {
   $("revealView").hidden = phase !== "reveal";
   $("timerBar").parentElement.style.visibility = phase === "reveal" ? "hidden" : "visible";
   if (phase === "intro") {
+    $("introRound").innerHTML = `<b>${g.daily ? `Daily #${g.daily}` : g.round + 1 === g.rounds ? "Final round" : `Round ${g.round + 1} of ${g.rounds}`}</b>${g.daily ? "" : `<span>${Array.from({ length: g.rounds }, (_, i) => `<i class="${i < g.round ? "past" : i === g.round ? "now" : ""}"></i>`).join("")}</span>`}`;
     $("introType").textContent = `${ICON[g.type]} ${g.typeName}`;
     $("introNote").textContent = g.typeNote;
     $("introLetter").textContent = g.letter || "";
@@ -535,7 +536,7 @@ $("nextBtn").onclick = () => send({ t: "next", force: isHost() && view.kind !== 
 
 function renderReveal() {
   const v = view, g = v.game, r = g.result;
-  $("revealQ").innerHTML = `<small class="rcat">${esc(r.cat || g.cat || "")}</small>${esc(g.q)}${g.letter ? ` (${g.letter})` : ""}`;
+  $("revealQ").innerHTML = `<span class="rtags"><span class="rtag">${g.daily ? "Results" : `Round ${g.round + 1} results`}</span>${r.cat || g.cat ? `<small class="rcat">${esc(r.cat || g.cat)}</small>` : ""}${g.letter ? `<small class="rletter">Starts with ${esc(g.letter)}</small>` : ""}</span><span class="rq">${esc(g.q)}</span>`;
   const bp = r.bonus && P(r.bonus.pid);
   // the Daily keeps a banner (it has no trophy row); everywhere else Big Brain is a trophy card
   $("bonus").innerHTML = r.bonus && g.daily ? `<span style="animation-delay:3.4s">🧠 Big Brain: “${esc(r.bonus.text)}” +${fmt(r.bonus.pts)}</span>` : "";
@@ -550,9 +551,19 @@ function renderReveal() {
   const trophyAt = best.length ? at(0) + 0.7 : 0.3;
   const brain = r.bonus && !g.daily ? `<div class="award brain" style="animation-delay:${trophyAt}s"><span class="ai">🧠</span><div><small>Big Brain</small><b>${stumpy(bp?.look, "wow")} ${esc(bp?.name)}</b><em>“${esc(r.bonus.text)}” +${fmt(r.bonus.pts)}</em></div></div>` : "";
   $("awards").innerHTML = brain + (r.awards || []).map((a, i) => `<div class="award" style="animation-delay:${trophyAt + 0.15 + i * 0.15}s"><span class="ai">${a.icon}</span><div><small>${esc(a.title)}</small><b>${a.pids.length > 1 ? `<span class="heads">${a.pids.slice(0, 6).map((id) => stumpy(P(id)?.look, "sad")).join("")}</span>` : `${stumpy(P(a.pids[0])?.look, "wow")} ${esc(P(a.pids[0])?.name)}`}</b><em>${esc(a.text)}</em></div></div>`).join("");
-  $("topThree").innerHTML = best.length ? `<h3>${daily ? "Your best answers" : "Best answers"}</h3>` + best.map((gr, i) => `<div class="top t${gr.tier} ${i === 0 ? "first" : ""} ${gr.pids.includes(v.you) ? "mine" : ""}" style="animation-delay:${at(i)}s">
-      <span class="place">${["🥇", "🥈", "🥉"][i]}</span><div class="tt"><b>${esc(gr.text)}</b><span><em>${TIERS[gr.tier].name}</em> ${fmt(gr.base)}${gr.pids.length > 1 ? ` ÷ ${gr.pids.length}` : ""}${r.bonus && r.bonus.text === gr.text ? ` <em class="bb">+${fmt(r.bonus.pts)} Big Brain</em>` : ""}</span></div>
-      <div class="who2">${gr.pids.slice(0, 4).map((id) => `<span>${stumpy(P(id)?.look, "wow")}<small>${esc(P(id)?.name)}</small></span>`).join("")}</div></div>`).join("") : "";
+  // a real podium: 2nd and 3rd on lower steps either side of the winner
+  $("topThree").innerHTML = best.length ? `<h3>${daily ? "Your best answers" : "Best answers"}</h3><div class="pod n${best.length}">` + best.map((gr, i) => `<div class="pcol p${i + 1} q${gr.tier} ${gr.pids.includes(v.you) ? "mine" : ""}" style="animation-delay:${at(i)}s">
+      <div class="pheads">${gr.pids.slice(0, 3).map((id) => `<span>${stumpy(P(id)?.look, "wow")}<small>${esc(P(id)?.name)}</small></span>`).join("")}${gr.pids.length > 3 ? `<i>+${gr.pids.length - 3}</i>` : ""}</div>
+      <div class="pcard"><b>${esc(gr.text)}</b><em>${TIERS[gr.tier].name}</em><span class="pp">${fmt(gr.base)}${gr.pids.length > 1 ? ` ÷ ${gr.pids.length}` : ""}</span>${r.bonus && r.bonus.text === gr.text ? `<span class="bb">+${fmt(r.bonus.pts)} Big Brain</span>` : ""}</div>
+      <div class="pstep"><span>${i + 1}</span></div></div>`).join("") + `</div>` : "";
+  // your own round in one line, shown once the podium is done so it can't spoil it
+  const myG = r.groups.filter((gr) => gr.pids.includes(v.you)).sort((a, b) => b.each - a.each)[0];
+  const ranked = v.players.filter((p) => !p.left).map((p) => r.per[p.id] || 0).sort((a, b) => b - a);
+  const myRank = ranked.indexOf(r.per[v.you] || 0) + 1;
+  const myDelay = (best.length ? at(0) + 0.5 : 0.3) + "s";
+  $("myRound").innerHTML = daily ? "" : myG
+    ? `<div class="mr q${hive ? (myG.pids.length > 1 ? 1 : 0) : myG.tier}" style="animation-delay:${myDelay}">${stumpy(P(v.you)?.look, myG.tier >= 3 ? "wow" : "happy")}<div class="mrt"><small>Your answer</small><b>${esc(myG.text)}</b></div><em>${hive ? (myG.pids.length > 1 ? `matched ×${myG.pids.length}` : "no match") : TIERS[myG.tier].name}</em><span class="mrp">+${fmt(r.per[v.you] || 0)}</span>${ranked.length > 1 ? `<span class="mrr">#${myRank}<small>this round</small></span>` : ""}</div>`
+    : `<div class="mr none" style="animation-delay:${myDelay}">${stumpy(P(v.you)?.look, "sad")}<div class="mrt"><small>Your answer</small><b>Nothing locked in</b></div><span class="mrp">+0</span></div>`;
   const rest = r.groups.filter((gr) => !best.includes(gr));
   $("groups").innerHTML = rest.length ? rest.map((gr, i) => {
     const mine = gr.pids.includes(v.you);
@@ -684,7 +695,7 @@ function frame() {
   if (!view) return;
   const left = Math.max(0, endsAt - performance.now());
   const s = Math.ceil(left / 1000);
-  if (view.phase === "intro") $("introCount").textContent = s;
+  if (view.phase === "intro" && $("introCount").textContent !== String(s)) { const c = $("introCount"); c.textContent = s; c.style.animation = "none"; void c.offsetWidth; c.style.animation = ""; }
   if (view.phase === "play" || view.phase === "intro") {
     const frac = span ? left / span : 0;
     $("timerBar").style.transform = `scaleX(${frac})`;

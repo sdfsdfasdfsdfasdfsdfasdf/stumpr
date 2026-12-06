@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=16">
-<link rel="stylesheet" href="pixel.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="pixel.css?v=17">
 </head>
 <body>
 <div id="sky" aria-hidden="true"></div>
@@ -101,6 +101,7 @@
   <div class="timer"><i id="timerBar"></i></div>
 
   <section id="introView" class="intro">
+    <div class="intro-round" id="introRound"></div>
     <div class="intro-type" id="introType"></div>
     <p class="intro-note" id="introNote"></p>
     <div class="intro-letter" id="introLetter"></div>
@@ -133,9 +134,11 @@
       <div class="prompt-q small" id="revealQ"></div>
       <div id="bonus" class="bonus"></div>
     </div>
-    <div class="awards" id="awards"></div>
+
     <div class="reveal-main">
       <div class="topthree" id="topThree"></div>
+      <div class="myround" id="myRound"></div>
+      <div class="awards" id="awards"></div>
       <div class="groups" id="groups"></div>
       <div class="missed card" id="missed"></div>
     </div>
@@ -179,6 +182,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="fx" aria-hidden="true"></div>
 
-<script type="module" src="app.js?v=16"></script>
+<script type="module" src="app.js?v=17"></script>
 </body>
 </html>
