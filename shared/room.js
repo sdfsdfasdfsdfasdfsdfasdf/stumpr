@@ -8,7 +8,7 @@ export const LOOKS = { colors: 10, tops: 12 };
 const QUICK_SIZE = 4;
 const SOLO_BOTS = 3;
 const BOT_NAMES = ["Milo", "Juno", "Pixel", "Ziggy", "Nova", "Bean", "Waffles", "Taco", "Echo", "Rex", "Luna", "Mochi", "Biscuit", "Noodle", "Sprocket", "Kiwi", "Dot", "Banjo"];
-const T = { intro: 3000, hive: 25000, revealBase: 7000, revealEach: 450, revealMax: 22000, quickStart: 15000, quickAgain: 25000, lobbyGrace: 20000, empty: 90000 };
+const T = { intro: 3000, hive: 25000, revealBase: 10000, revealEach: 400, revealMax: 24000, quickStart: 15000, quickAgain: 25000, lobbyGrace: 20000, empty: 90000 };
 const MAX_ANSWERS = 40, HIVE_ANSWERS = 3, BONUS = 1000, MAX_TRIES = 12;
 // what each round type means when everyone gets just one answer
 const ONE_NOTES = {

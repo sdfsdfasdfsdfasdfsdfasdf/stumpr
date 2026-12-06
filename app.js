@@ -1,5 +1,6 @@
 import { Room, freshState, dailyNumber, LOOKS } from "./shared/room.js";
 import { PACKS, TIERS } from "./shared/prompts.js";
+import { createMusic } from "./music.js?v=10";
 import { stumpy, COLORS, TOPS } from "./avatar.js?v=8";
 import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=8";
 
@@ -85,6 +86,18 @@ const sfx = {
 function setMute(m) { muted = m; store(localStorage, "stumpr.mute", m ? "1" : "0"); $("sound").textContent = "Sound: " + (m ? "off" : "on"); }
 $("sound").onclick = () => setMute(!muted);
 setMute(muted);
+
+// background music: on unless you've turned it off; browsers only let it start after a click or key
+const music = createMusic(() => actx);
+let musicOn = store(localStorage, "stumpr.music") !== "0";
+function setMusic(m) {
+  musicOn = m; store(localStorage, "stumpr.music", m ? "1" : "0");
+  $("music").textContent = "Music: " + (m ? "on" : "off");
+  $("musicFab").classList.toggle("off", !m);
+  if (m && actx) music.start(); else if (!m) music.stop();
+}
+$("music").onclick = $("musicFab").onclick = () => setMusic(!musicOn);
+setMusic(musicOn);
 
 /* ---------- connections: the server, or the same rules run inside this page ---------- */
 
@@ -308,6 +321,7 @@ function render(v) {
   endsAt = performance.now() + v.left;
   startsAt = v.startsIn ? performance.now() + v.startsIn : 0;
   const phase = v.phase;
+  music.tune(phase === "play" || phase === "intro" ? "play" : "menu");
   const screen = phase === "lobby" ? "lobby" : phase === "podium" ? "podium" : "game";
   if (!$(screen).classList.contains("on")) show(screen);
   document.body.classList.toggle("solo-daily", v.kind === "daily");
@@ -493,15 +507,19 @@ function renderReveal() {
   $("revealQ").innerHTML = `<small class="rcat">${esc(r.cat || g.cat || "")}</small>${esc(g.q)}${g.letter ? ` (${g.letter})` : ""}`;
   const bp = r.bonus && P(r.bonus.pid);
   // the Daily keeps a banner (it has no trophy row); everywhere else Big Brain is a trophy card
-  $("bonus").innerHTML = r.bonus && g.daily ? `<span>🧠 Big Brain: “${esc(r.bonus.text)}” +${fmt(r.bonus.pts)}</span>` : "";
-  const brain = r.bonus && !g.daily ? `<div class="award brain"><span class="ai">🧠</span><div><small>Big Brain</small><b>${stumpy(bp?.look, "wow")} ${esc(bp?.name)}</b><em>“${esc(r.bonus.text)}” +${fmt(r.bonus.pts)}</em></div></div>` : "";
+  $("bonus").innerHTML = r.bonus && g.daily ? `<span style="animation-delay:3.4s">🧠 Big Brain: “${esc(r.bonus.text)}” +${fmt(r.bonus.pts)}</span>` : "";
   const hive = g.type === "hive";
   const daily = !!g.daily;
-  // trophies for the round
-  $("awards").innerHTML = brain + (r.awards || []).map((a, i) => `<div class="award" style="animation-delay:${0.3 + i * 0.15}s"><span class="ai">${a.icon}</span><div><small>${esc(a.title)}</small><b>${a.pids.length > 1 ? `<span class="heads">${a.pids.slice(0, 6).map((id) => stumpy(P(id)?.look, "sad")).join("")}</span>` : `${stumpy(P(a.pids[0])?.look, "wow")} ${esc(P(a.pids[0])?.name)}`}</b><em>${esc(a.text)}</em></div></div>`).join("");
   // the three best answers get a podium of their own
   const best = hive ? [] : r.groups.filter((gr) => gr.each > 0).slice(0, 3);
-  $("topThree").innerHTML = best.length ? `<h3>${daily ? "Your best answers" : "Best answers"}</h3>` + best.map((gr, i) => `<div class="top t${gr.tier} ${i === 0 ? "first" : ""} ${gr.pids.includes(v.you) ? "mine" : ""}" style="animation-delay:${i * 0.18}s">
+  // one at a time, saving the winner for last: 3rd, then 2nd, then 1st
+  const STEP = 1.3, first = 0.5;
+  const at = (i) => first + (best.length - 1 - i) * STEP;
+  // trophies for the round, after the winner so they don't give it away
+  const trophyAt = best.length ? at(0) + 0.7 : 0.3;
+  const brain = r.bonus && !g.daily ? `<div class="award brain" style="animation-delay:${trophyAt}s"><span class="ai">🧠</span><div><small>Big Brain</small><b>${stumpy(bp?.look, "wow")} ${esc(bp?.name)}</b><em>“${esc(r.bonus.text)}” +${fmt(r.bonus.pts)}</em></div></div>` : "";
+  $("awards").innerHTML = brain + (r.awards || []).map((a, i) => `<div class="award" style="animation-delay:${trophyAt + 0.15 + i * 0.15}s"><span class="ai">${a.icon}</span><div><small>${esc(a.title)}</small><b>${a.pids.length > 1 ? `<span class="heads">${a.pids.slice(0, 6).map((id) => stumpy(P(id)?.look, "sad")).join("")}</span>` : `${stumpy(P(a.pids[0])?.look, "wow")} ${esc(P(a.pids[0])?.name)}`}</b><em>${esc(a.text)}</em></div></div>`).join("");
+  $("topThree").innerHTML = best.length ? `<h3>${daily ? "Your best answers" : "Best answers"}</h3>` + best.map((gr, i) => `<div class="top t${gr.tier} ${i === 0 ? "first" : ""} ${gr.pids.includes(v.you) ? "mine" : ""}" style="animation-delay:${at(i)}s">
       <span class="place">${["🥇", "🥈", "🥉"][i]}</span><div class="tt"><b>${esc(gr.text)}</b><span><em>${TIERS[gr.tier].name}</em> ${fmt(gr.base)}${gr.pids.length > 1 ? ` ÷ ${gr.pids.length}` : ""}${r.bonus && r.bonus.text === gr.text ? ` <em class="bb">+${fmt(r.bonus.pts)} Big Brain</em>` : ""}</span></div>
       <div class="who2">${gr.pids.slice(0, 4).map((id) => `<span>${stumpy(P(id)?.look, "wow")}<small>${esc(P(id)?.name)}</small></span>`).join("")}</div></div>`).join("") : "";
   const rest = r.groups.filter((gr) => !best.includes(gr));
@@ -509,7 +527,7 @@ function renderReveal() {
     const mine = gr.pids.includes(v.you);
     const faces = gr.pids.slice(0, 8).map((id) => stumpy(P(id)?.look, gr.pids.length > 1 && !hive ? "sad" : "wow")).join("") + (gr.pids.length > 8 ? `<span>+${gr.pids.length - 8}</span>` : "");
     const split = hive ? (gr.pids.length > 1 ? `matched ×${gr.pids.length}` : "nobody matched") : gr.pids.length > 1 ? `${fmt(gr.base)} ÷ ${gr.pids.length}` : TIERS[gr.tier].name;
-    return `<div class="group t${hive ? (gr.pids.length > 1 ? 1 : 0) : gr.tier} ${mine ? "mine" : ""}" style="animation-delay:${i * 0.09}s">
+    return `<div class="group t${hive ? (gr.pids.length > 1 ? 1 : 0) : gr.tier} ${mine ? "mine" : ""}" style="animation-delay:${(best.length ? at(0) + 0.9 : 0) + i * 0.09}s">
       <div class="gt">${esc(gr.text)}</div><div class="faces">${faces}</div>
       <div class="gm"><span class="split">${split}</span><span class="pts">+${fmt(gr.each)}</span></div></div>`;
   }).join("") : best.length ? "" : `<div class="card">${daily ? "None this round. Tomorrow's yours! 🌚" : "Nobody got a single one! 🌚"}</div>`;
@@ -518,10 +536,18 @@ function renderReveal() {
     (hive ? r.obvious.map((t) => `<span class="t1">${esc(t)}</span>`) : r.missed.map((m) => `<span class="t${m.tier}">${esc(m.text)}</span>`)).join("")}</div>${
     mineWrong.length ? `<div class="wrong"><b>Not counted</b>${mineWrong.map((w) => `<span><s>${esc(w.t)}</s> ${w.why === "letter" ? `doesn't start with ${g.letter}` : w.note ? esc(w.note) : "not on our list"}</span>`).join("")}</div>` : ""}`;
   // sounds as the tiles land, and a cheer for your best one
-  r.groups.slice(0, 10).forEach((gr, i) => setTimeout(() => sfx.tier(hive ? 1 : gr.tier), i * 90));
+  // a drum roll before each podium spot lands, and a fanfare for the winner
+  best.forEach((gr, i) => {
+    const ms = at(i) * 1000;
+    for (let k = 0; k < 6; k++) setTimeout(() => sfx.tick(), ms - 700 + k * 110);
+    setTimeout(() => (i === 0 ? sfx.win() : sfx.tier(gr.tier)), ms + 120);
+  });
+  const restAt = best.length ? (at(0) + 0.9) * 1000 : 0;
+  rest.slice(0, 10).forEach((gr, i) => setTimeout(() => sfx.tier(hive ? 1 : gr.tier), restAt + i * 90));
   const myPts = r.per[v.you] || 0;
-  setTimeout(() => { if (myPts) floatText("+" + fmt(myPts), $("myScore")); }, 700);
-  if (r.groups.some((gr) => gr.pids.includes(v.you) && gr.pids.length === 1 && gr.tier === 4) || r.bonus?.pid === v.you) setTimeout(() => confetti(60), 600);
+  const done = best.length ? at(0) * 1000 + 300 : 700;
+  setTimeout(() => { if (myPts) floatText("+" + fmt(myPts), $("myScore")); }, done);
+  if (r.groups.some((gr) => gr.pids.includes(v.you) && gr.pids.length === 1 && gr.tier === 4) || r.bonus?.pid === v.you) setTimeout(() => confetti(60), done);
   if (g.daily) {
     const mineGroups = r.groups.filter((gr) => gr.pids.includes(v.you));
     dailyLog[g.round] = { q: g.q, pts: myPts, tiers: mineGroups.map((gr) => gr.tier).sort((a, b) => b - a) };
@@ -644,7 +670,7 @@ requestAnimationFrame(frame);
 
 /* ---------- start-up ---------- */
 
-for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {} }, { once: true, capture: true });
+for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); if (musicOn) music.start(); } catch {} }, { once: true, capture: true });
 
 const joinCode = (params.get("r") || "").toUpperCase();
 if (/^[A-Z]{5,6}$/.test(joinCode)) {

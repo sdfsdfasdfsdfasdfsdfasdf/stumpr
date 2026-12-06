@@ -330,3 +330,7 @@ body.solo-daily .podium-grid { grid-template-columns: 1fr; max-width: 640px; mar
 .reveal-side .scores li { font-size: 14px; padding: 2px 0; }
 .reveal-side .scores .stumpy { width: 24px; height: 26px; }
 .reveal-side .chatbox .chat { height: 110px; }
+
+/* music on/off, always in reach */
+.music-fab { position: fixed; right: 12px; bottom: 12px; z-index: 30; width: 40px; height: 40px; font: 18px/1 "Press Start 2P", monospace; background: #ffd23f; color: var(--ink); border: 0; cursor: pointer; box-shadow: 0 -4px 0 var(--ink), 0 4px 0 var(--ink), -4px 0 0 var(--ink), 4px 0 0 var(--ink), 4px 8px 0 rgba(0,0,0,.35); }
+.music-fab.off { background: #8a86a8; text-decoration: line-through; }
