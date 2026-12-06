@@ -24,7 +24,7 @@ body::before {
   animation: none !important; z-index: 40 !important; opacity: .5;
 }
 body::after {
-  content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 64px; z-index: -1; pointer-events: none;
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 64px; z-index: -2; pointer-events: none;
   background: conic-gradient(#3a1a80 25%, #2a115f 0 50%, #3a1a80 0 75%, #2a115f 0) 0 0 / 32px 32px;
   border-top: 4px solid #ff4f9a; box-shadow: 0 -4px 0 #ffd23f;
 }
@@ -604,3 +604,25 @@ body.solo-daily .pheads { visibility: hidden; min-height: 8px; }
 /* ---------- autocorrect ---------- */
 #fx .burst .lk{display:block;font-size:11px;line-height:1.6;font-style:normal;color:#3ddc97;letter-spacing:.02em}
 #fx .burst .lk s{color:#cfc6e6;opacity:.8}
+
+/* ---------- the floor crew: little ?s wandering the stage ---------- */
+#crew { position: fixed; left: 0; right: 0; bottom: 0; height: 150px; pointer-events: none; z-index: -1; overflow: hidden; }
+#crew .cw { position: absolute; left: 0; bottom: 26px; width: 44px; height: 48px; }
+#crew .stumpy { width: 44px; height: 48px; display: block; }
+#crew .cw.step .stumpy { transform: translateY(-3px); }
+#crew .cw.hop .stumpy { animation: crewhop .4s steps(2) 3; }
+@keyframes crewhop { 50% { transform: translateY(-14px); } }
+#crew .bub { position: absolute; bottom: 58px; left: 10px; font-family: "Press Start 2P", monospace; font-size: 10px; line-height: 1; white-space: nowrap;
+  color: #1a0b2e; background: #fffaf2; border: 3px solid #1a0b2e; padding: 7px 8px; box-shadow: 3px 3px 0 #0a051880; animation: bubpop .2s steps(2); }
+#crew .bub::before, #crew .bub::after { content: ""; position: absolute; background: #fffaf2; border: 3px solid #1a0b2e; }
+#crew .bub::before { width: 4px; height: 4px; left: 2px; bottom: -13px; }
+#crew .bub::after { width: 2px; height: 2px; left: -6px; bottom: -22px; }
+#crew .bub.eureka { background: #ffd23f; font-size: 14px; padding: 6px 10px; }
+#crew .bub.eureka::before, #crew .bub.eureka::after { background: #ffd23f; }
+@keyframes bubpop { from { transform: scale(.4); } }
+@media (max-width: 600px) { #crew .cw, #crew .stumpy { width: 34px; height: 37px; } #crew .cw { bottom: 22px; } #crew .bub { bottom: 46px; font-size: 9px; } }
+#sky .cloud { position: absolute; left: 0; opacity: .13; animation: cloudgo linear infinite; }
+#sky .cloud svg { display: block; width: 100%; height: auto; }
+#sky .cloud .W, #sky .cloud .H { fill: #c9b8ff; } #sky .cloud .S { fill: #8a6fd8; }
+@keyframes cloudgo { from { transform: translateX(-320px); } to { transform: translateX(100vw); } }
+@media (prefers-reduced-motion: reduce) { #sky .cloud { animation: none; transform: translateX(30vw); } }
