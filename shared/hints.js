@@ -4,6 +4,9 @@
 // What each prompt's answers are, for "That's a fruit, not a vegetable". Prompts without a label
 // ("something green") only get the reasons written for them below.
 export const LABELS = {
+  datastruct: "a data structure", algorithm: "an algorithm", csterm: "a computer science word", fileext: "a file extension", os: "an operating system", keyboard: "a keyboard key", cspioneer: "a computer scientist", website: "a website",
+  desert: "a desert", island: "an island", landform: "a landform", asiacountry: "an Asian country", americas: "a country in the Americas", statecap: "a state capital", worldcity: "a city", volcano: "a volcano",
+  president: "a US president", invention: "an invention", historic: "a historical figure", empire: "an empire", explorer: "an explorer", monarch: "a king or queen", war: "a war or battle",
   fruit: "a fruit", veg: "a vegetable", dog: "a dog breed", country: "a country", animal: "an animal",
   color: "a color", sport: "a sport", instrument: "an instrument", planet: "something from space",
   pizza: "a pizza topping", capital: "a capital city", body: "a body part", breakfast: "a breakfast food",

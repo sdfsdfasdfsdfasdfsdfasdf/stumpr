@@ -102,7 +102,7 @@ export class Room {
     if (!this.player(this.s.hostId) || this.player(this.s.hostId).bot) this.s.hostId = p.id;
     this.s.emptyAt = 0;
     if (this.s.kind === "quick" && !this.inPlay() && !this.s.startAt) this.s.startAt = now + T.quickStart;
-    if (this.s.kind === "solo" && this.s.phase === "lobby") while (this.s.players.length < SOLO_BOTS + 1) this.addBot();
+    if (this.s.kind === "solo" && this.s.autoBots !== false && this.s.phase === "lobby") while (this.s.players.length < SOLO_BOTS + 1) this.addBot();
     if (this.s.kind === "daily" && this.s.phase === "lobby") this.start(now);
     return { id: p.id };
   }
@@ -145,7 +145,7 @@ export class Room {
     if (s.kind === "daily") {
       const day = dailyNumber(Date.now());
       const r = seeded(day * 7919);
-      const pool = PROMPTS.filter((p) => p.answers.length >= 50);
+      const pool = PROMPTS.filter((p) => !p.fresh && p.core >= 50);
       const picks = [];
       while (picks.length < 3) { const p = pool[Math.floor(r() * pool.length)]; if (!picks.includes(p)) picks.push(p); }
       const ls = letters(picks[1], 6);
@@ -262,7 +262,7 @@ export class Room {
     for (const [pid, list] of Object.entries(g.answers)) {
       for (const a of list) {
         if (a.k < 0 || a.bad) { wrong.push({ pid, t: a.t, why: a.bad || "unknown", note: a.why || null }); continue; }
-        if (!groups.has(a.k)) groups.set(a.k, { k: a.k, text: prompt.answers[a.k][0], tier: tierOf(a.k, n), pids: [], typed: {} });
+        if (!groups.has(a.k)) groups.set(a.k, { k: a.k, text: prompt.answers[a.k][0], tier: tierOf(a.k, n, prompt.core), pids: [], typed: {} });
         const gr = groups.get(a.k);
         gr.pids.push(pid); gr.typed[pid] = a.t;
       }
@@ -293,7 +293,7 @@ export class Room {
     const said = new Set(list.map((gr) => gr.k));
     const fits = (i) => !said.has(i) && (!r.letter || firstLetter(prompt.answers[i][0]) === r.letter.toLowerCase());
     const pool = [];
-    for (let i = n - 1; i >= 0 && pool.length < 30; i--) if (fits(i) && tierOf(i, n) >= 3) pool.push(i);
+    for (let i = n - 1; i >= 0 && pool.length < 30; i--) if (fits(i) && tierOf(i, n, prompt.core) >= 3) pool.push(i);
     const missed = [];
     while (missed.length < 4 && pool.length) missed.push(pool.splice(rand(pool.length), 1)[0]);
     const commonMissed = [];
@@ -318,7 +318,7 @@ export class Room {
       cat: PACKS[prompt.pack]?.name || "",
       groups: list.map((gr) => ({ text: gr.text, tier: gr.tier, pids: gr.pids, each: gr.each, base: gr.base, typed: gr.typed })),
       wrong: wrong.slice(0, 60), per, bonus,
-      missed: missed.sort((a, b) => b - a).map((i) => ({ text: prompt.answers[i][0], tier: tierOf(i, n) })),
+      missed: missed.sort((a, b) => b - a).map((i) => ({ text: prompt.answers[i][0], tier: tierOf(i, n, prompt.core) })),
       obvious: commonMissed.map((i) => prompt.answers[i][0]),
     };
     if (bonus) g.best.push({ round: g.round, q: prompt.q, text: bonus.text, pid: bonus.pid });
@@ -508,7 +508,7 @@ export class Room {
       // rarity and points show the moment an answer lands (before any splitting); Hivemind keeps them hidden
       v.game.mine = (g.answers[id] || []).map((a) => {
         const ok = a.k >= 0 && !a.bad;
-        const tier = ok && !hive ? tierOf(a.k, n) : null;
+        const tier = ok && !hive ? tierOf(a.k, n, prompt.core) : null;
         return { t: a.t, ok, bad: a.bad || (a.k < 0 ? "unknown" : null), why: a.why || null, as: a.k >= 0 ? prompt.answers[a.k][0] : null, tier, pts: tier === null ? 0 : Math.round(TIERS[tier].pts * mult) };
       });
       if (s.phase === "reveal") v.game.result = g.result;

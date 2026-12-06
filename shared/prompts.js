@@ -1,8 +1,10 @@
 // Every prompt with its answers, ordered from the answers most people say to the ones almost nobody does.
 // "A|B" means B is another accepted way to write A. Rarity comes from the position in the list.
-// Packs: classic, food, world, nature, pop, science.
+// Packs: classic, food, world, nature, pop, science, plus cs, geo and history (topics2.js).
 
 import { MORE } from "./more.js";
+import { EXTRA } from "./extra.js";
+import { TOPICS2, MOVE } from "./topics2.js";
 
 const RAW = [
   ["fruit", "food", "Name a fruit", "Apple;Banana;Orange;Strawberry;Grape;Watermelon;Pineapple;Mango;Peach;Pear;Cherry;Blueberry;Kiwi|kiwifruit;Lemon;Raspberry;Lime;Plum;Cantaloupe;Coconut;Grapefruit;Blackberry;Pomegranate;Apricot;Papaya;Honeydew;Avocado;Tangerine;Clementine;Nectarine;Fig;Cranberry;Tomato;Dragon fruit|dragonfruit|pitaya;Passion fruit|passionfruit;Date;Persimmon;Guava;Lychee|litchi;Mandarin;Star fruit|starfruit|carambola;Plantain;Gooseberry;Kumquat;Quince;Jackfruit;Durian;Elderberry;Mulberry;Boysenberry;Rhubarb;Huckleberry;Currant|blackcurrant|redcurrant;Lingonberry;Rambutan;Longan;Mangosteen;Tamarind;Feijoa;Loquat;Ugli fruit;Cherimoya;Soursop;Salak|snake fruit;Jabuticaba;Pawpaw;Yuzu;Medlar;Cloudberry;Sapodilla;Ackee;Marionberry;Physalis|ground cherry;Bilberry;Breadfruit;Horned melon|kiwano;Miracle fruit;Buddha's hand"],
@@ -83,6 +85,9 @@ export const PACKS = {
   nature: { name: "Wild Things", note: "Animals, plants, creepy crawlies." },
   pop: { name: "Pop & Play", note: "Movies, music, games, sports." },
   science: { name: "Big Brain", note: "Elements, space, gods, shapes." },
+  cs: { name: "Computer Science", note: "Code, algorithms, keyboards, websites." },
+  geo: { name: "Geography", note: "Deserts, islands, volcanoes, cities." },
+  history: { name: "History", note: "Presidents, empires, inventions, battles." },
   all: { name: "Everything", note: "Every prompt, all mixed up." },
 };
 
@@ -95,21 +100,39 @@ export const TIERS = [
   { id: "stumper", name: "Stumper", pts: 7500, upTo: 1.01 },
 ];
 
-export const PROMPTS = [...RAW, ...MORE].map(([id, pack, q, list]) => {
-  const seen = new Set();
-  const answers = [];
-  for (const part of list.split(";")) {
-    const forms = part.split("|").map((s) => s.trim()).filter(Boolean);
-    if (!forms.length || seen.has(forms[0].toLowerCase())) continue;
-    seen.add(forms[0].toLowerCase());
-    answers.push(forms);
+// the hand-picked list ("core") comes first; extra answers from extra.js and topics from topics2.js follow
+const norm = (s) => { const k = s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]/g, ""); return k.length > 3 && k.endsWith("s") && !/(ss|us|is)$/.test(k) ? k.slice(0, -1) : k; };
+const parse = (list, seen, out) => {
+  for (const part of (list || "").split(";")) {
+    if (part.trim().endsWith("?")) continue; // entries marked "?" were unsure: left out
+    const forms = part.split("|").map((s) => s.trim()).filter((f) => f && !seen.has(norm(f)));
+    if (!forms.length || !norm(forms[0])) continue;
+    for (const f of forms) seen.add(norm(f));
+    out.push(forms);
   }
-  return { id, pack, q, answers };
+  return out;
+};
+
+export const PROMPTS = [...RAW, ...MORE, ...TOPICS2.map((t) => [...t, true])].map(([id, pack, q, list, fresh]) => {
+  const seen = new Set();
+  const answers = parse(list, seen, []);
+  const core = answers.length;
+  parse(EXTRA[id], seen, answers);
+  return { id, pack: MOVE[id] || pack, q, answers, core, fresh: !!fresh };
 });
 
 export const PROMPT_BY_ID = Object.fromEntries(PROMPTS.map((p) => [p.id, p]));
 
-export function tierOf(rank, count) {
-  const f = (rank + 0.5) / count;
-  return TIERS.findIndex((t) => f < t.upTo);
+// How rare an answer is, from where it sits. The hand-picked core runs Common to Rare;
+// answers past the core (the deep cuts) are Rare, then Stumper.
+export function tierOf(rank, count, core = count) {
+  if (core >= count || core < 1) {
+    const f = (rank + 0.5) / count;
+    return TIERS.findIndex((t) => f < t.upTo);
+  }
+  if (rank < core) {
+    const f = (rank + 0.5) / core;
+    return f < 0.2 ? 0 : f < 0.45 ? 1 : f < 0.75 ? 2 : 3;
+  }
+  return (rank - core + 0.5) / (count - core) < 0.35 ? 3 : 4;
 }

@@ -132,8 +132,9 @@ function serverLink(code, create, name) {
   };
 }
 
-function localLink(kind, name) {
+function localLink(kind, name, bots = true) {
   const room = new Room(freshState(kind === "daily" ? "DAILY" : "SOLO", kind, Date.now()));
+  room.s.autoBots = bots; // a party starts empty: bots only when you add them
   let me = null, timer, done = false;
   const update = () => {
     if (done) return;
@@ -186,15 +187,16 @@ function enter(l, kind) {
 }
 
 async function goServer(getCode, create) {
-  if (offline) return goLocal("solo");
+  // no server (or ?local): a party becomes a room on this device that starts with no bots
+  if (offline) return goLocal("solo", !create);
   try {
     const code = await getCode();
     enter(serverLink(code, create, myName()), "server");
     history.replaceState(null, "", "?r=" + code);
-  } catch { toast("Can't reach the server right now. Try Play with bots!"); }
+  } catch { if (create) { toast("Can't reach the server, so this party is just on this device."); goLocal("solo", false); } else toast("Can't reach the server right now. Try Play with bots!"); }
 }
-function goLocal(kind) {
-  enter(localLink(kind, myName()), kind);
+function goLocal(kind, bots = true) {
+  enter(localLink(kind, myName(), bots), kind);
   history.replaceState(null, "", location.pathname + (offline ? "?local" : ""));
 }
 
