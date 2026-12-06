@@ -400,7 +400,7 @@ let lastTick = -1;
 function renderGame() {
   const v = view, g = v.game, phase = v.phase;
   const me = P(v.you);
-  $("roundNo").textContent = g.daily ? `Daily #${g.daily} · ${g.round + 1}/${g.rounds}` : `Round ${g.round + 1} of ${g.rounds}`;
+  $("roundNo").innerHTML = (g.daily ? `Daily #${g.daily}` : `Round ${g.round + 1}/${g.rounds}`) + `<span class="pips">${Array.from({ length: g.rounds }, (_, i) => `<i class="${i < g.round ? "past" : i === g.round ? "now" : ""}"></i>`).join("")}</span>`;
   $("roundType").textContent = `${ICON[g.type]} ${g.typeName}`;
   $("myScore").textContent = fmt(me?.score);
   span = g.span || v.left || 1;
@@ -434,7 +434,7 @@ function renderPlay() {
     $("promptQ").textContent = g.q;
     $("promptLetter").textContent = g.letter ? `Starts with ${g.letter}` : "";
     $("ansHint").classList.remove("show");
-    $("ansInput").value = ""; $("ansInput").disabled = false;
+    $("ansInput").value = ""; $("ansInput").disabled = false; $("playView").classList.remove("locked");
     $("ansInput").placeholder = g.one ? (g.type === "hive" ? "What will everyone say?" : "Your one rarest answer…") : g.type === "hive" ? "Your 3 most obvious answers…" : "Type an answer, press Enter";
     setTimeout(() => $("ansInput").focus(), 30);
   }
@@ -461,6 +461,7 @@ function renderPlay() {
   const okN = g.mine.filter((a) => a.ok).length;
   if (g.one) {
     const locked = okN > 0;
+    $("playView").classList.toggle("locked", locked);
     if (locked && !$("ansInput").disabled) { $("ansInput").disabled = true; $("ansInput").placeholder = "Locked in ✓"; }
     $("mineCount").textContent = locked ? "Locked in ✓" : g.mine.length ? "Misses are free, try again" : "One answer. Make it rare.";
     const pot = g.mine.find((a) => a.ok)?.pts || 0;

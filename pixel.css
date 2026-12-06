@@ -395,3 +395,73 @@ body.solo-daily .podium-grid { grid-template-columns: 1fr; max-width: 640px; mar
   .title { gap: 5px; }
 }
 @media (max-width: 620px) { .live2 { font-size: 8px; white-space: nowrap; } }
+
+/* ---------- game screen, take 2 ---------- */
+#game .topbar { background: rgba(10,0,30,.55); padding: 10px 12px; margin: 4px 4px 14px; box-shadow: 0 -4px 0 #ffffff22, 0 4px 0 #ffffff22, -4px 0 0 #ffffff22, 4px 0 0 #ffffff22; }
+#roundNo { display: inline-flex; align-items: center; gap: 10px; color: #fff; }
+.pips { display: inline-flex; gap: 4px; }
+.pips i { width: 10px; height: 10px; background: #3a2470; box-shadow: 0 0 0 2px #ffffff44; }
+.pips i.past { background: #5ef0a8; }
+.pips i.now { background: #ffd23f; animation: blink .8s steps(1) infinite; }
+.timer { height: 20px; margin: 0 4px 22px; }
+.timer i { box-shadow: inset 0 4px 0 rgba(255,255,255,.35), inset 0 -4px 0 rgba(0,0,0,.25); }
+
+/* the prompt: an arcade screen with chasing bulbs */
+#game .prompt { background: #120630 !important; color: #fff; padding: 52px 20px 34px; outline: 4px dashed #ffd23f; outline-offset: 8px;
+  box-shadow: 0 -4px 0 #ff4f9a, 0 4px 0 #ff4f9a, -4px 0 0 #ff4f9a, 4px 0 0 #ff4f9a, inset 0 0 0 4px #2b1166, inset 0 0 60px rgba(158,92,255,.35), var(--drop); }
+#game .prompt-q { color: #fff; font-size: clamp(18px, 3.8vw, 32px); text-shadow: 3px 3px 0 #ff4f9a, 6px 6px 0 #000; }
+#game .prompt-cat { background: #ffd23f; color: var(--ink) !important; top: 12px !important; left: 12px !important; }
+#game .time { top: 10px !important; right: 12px !important; background: var(--ink); color: #5ef0a8; text-shadow: none; padding: 6px 8px; font-size: 16px; box-shadow: 0 0 0 3px #5ef0a8; }
+#game .time.hurry { color: #ff5c5c; box-shadow: 0 0 0 3px #ff5c5c; }
+#game .prompt-letter { background: #ffd23f; color: var(--ink); margin-top: 14px; box-shadow: var(--ring); }
+
+/* the answer box */
+#game .ans { margin: 26px 4px 6px; }
+#game .ans input { font-family: "Press Start 2P", monospace; font-size: clamp(14px, 2.6vw, 20px); padding: 18px; text-align: center; }
+#game .ans .btn { min-width: 110px; }
+
+/* locked in: the answer becomes a big card */
+.play.locked .ans { display: none; }
+.play.locked #mine { grid-template-columns: 1fr; margin-top: 26px; }
+.play.locked #mine .chip.ok { position: relative; min-height: 120px; padding: 34px 20px 18px !important; display: grid; grid-template-columns: 1fr auto; align-items: center;
+  box-shadow: var(--ring), inset -6px -6px 0 rgba(0,0,0,.2), inset 6px 6px 0 rgba(255,255,255,.35), var(--drop) !important; animation: slam .35s steps(3); }
+.play.locked #mine .chip.ok::before { content: "🔒 LOCKED IN"; position: absolute; top: 10px; left: 20px; font-family: "Press Start 2P", monospace; font-size: 9px; opacity: .8; color: inherit; }
+.play.locked #mine .chip.ok b { font-family: "Press Start 2P", monospace; font-size: clamp(16px, 3.4vw, 26px) !important; white-space: normal !important; line-height: 1.3; }
+.play.locked #mine .chip.ok em { font-size: 10px !important; margin-top: 8px; }
+.play.locked #mine .chip.ok .cp { font-size: clamp(14px, 2.6vw, 20px) !important; padding: 12px !important; }
+.play.locked #mine .chip.ok:not([class*=" t"]) { background: #ffd23f; color: var(--ink); font-family: "Press Start 2P", monospace; font-size: 20px; }
+.play.locked #mine .chip.no { display: none; }
+@keyframes slam { 0% { transform: scale(1.3); opacity: 0; } 60% { transform: scale(.96); } }
+.play.locked .ans-hint { display: none; }
+
+/* bottom line and the players, standing on the stage */
+#game .play-foot { justify-content: center; gap: 18px; flex-wrap: wrap; font-family: "Press Start 2P", monospace; font-size: 10px; color: #c9b9ea; }
+#game .play-foot .potential { color: #ffd23f; }
+#game .crowd.mini { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 20px; padding-top: 30px; }
+#game .crowd.mini .who { background: none !important; box-shadow: none !important; width: 92px; padding: 0; }
+#game .crowd.mini .who .stumpy { width: 74px; height: 80px; }
+#game .crowd.mini .who .nm { color: #fff; font-size: 14px; text-shadow: 2px 2px 0 var(--ink); }
+#game .crowd.mini .who .tagline { display: none; }
+#game .crowd.mini .who.me .nm { color: #ffd23f; }
+#game .crowd.mini .bubble { font-size: 9px; padding: 4px 6px; background: #fff; color: var(--ink); }
+#game .crowd.mini .bubble.done { background: #5ef0a8; }
+
+/* the countdown before a round */
+.intro { padding: 50px 10px; }
+.intro-type { display: inline-block; background: #120630; padding: 18px 22px; color: #ffd23f; box-shadow: 0 -4px 0 #ff4f9a, 0 4px 0 #ff4f9a, -4px 0 0 #ff4f9a, 4px 0 0 #ff4f9a, var(--drop); }
+.intro .count { display: inline-grid; place-items: center; width: 110px; height: 110px; margin-top: 18px; background: #ffd23f; color: var(--ink); text-shadow: 3px 3px 0 #fff9; box-shadow: var(--ring), inset -6px -6px 0 rgba(0,0,0,.2), var(--drop); }
+@media (max-width: 620px) {
+  #game .prompt { padding: 48px 12px 26px; }
+  #game .ans .btn { min-width: 0; }
+  .pips { display: none; }
+}
+@media (max-width: 620px) {
+  #game .topbar { flex-wrap: nowrap; gap: 6px; padding: 8px; }
+  #game .topbar .btn.small { font-size: 9px; padding: 8px; }
+  #game .roundinfo { font-size: 9px; gap: 6px; }
+  #game .roundinfo .badge { display: none; }
+  #game .myscore { font-size: 12px; padding: 8px 10px; }
+  #game .ans input { font-size: 12px; padding: 14px 8px; }
+  #game .crowd.mini .who { width: 70px; }
+  #game .crowd.mini .who .stumpy { width: 54px; height: 59px; }
+}
