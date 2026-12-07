@@ -42,7 +42,7 @@ export function freshState(code, kind, now) {
   return {
     code, kind, // "party" | "quick" | "solo" | "daily"
     open: false, players: [], hostId: null, nextId: 1,
-    settings: { rounds: 5, time: 45, oneTime: 15, pack: "classic", mix: false, mode: "one" },
+    settings: { rounds: 5, time: 45, oneTime: 15, pack: "classic", mode: "one" },
     phase: "lobby", game: null, deadline: 0, botAt: 0, startAt: 0, emptyAt: now + T.empty,
     chat: [], chatId: 0, stamp: 0, recent: [],
   };
@@ -71,7 +71,7 @@ export class Room {
     const p = {
       id: "p" + this.s.nextId++, token, name: n, bot, connected: true, score: 0, goneAt: 0, lastChat: 0,
       look: { c: ok(look.c, LOOKS.colors) ? look.c : rand(LOOKS.colors), t: ok(look.t, LOOKS.tops) ? look.t : rand(LOOKS.tops) },
-      skill: bot ? 0.2 + Math.random() * 0.55 : 0,
+      skill: bot ? 0.05 + Math.random() * 0.35 : 0,
     };
     this.s.players.push(p);
     return p;
@@ -158,7 +158,7 @@ export class Room {
     const n = s.settings.rounds;
     const types = [];
     for (let i = 0; i < n; i++) {
-      if (!s.settings.mix) types.push("classic");
+      if (s.settings.mode !== "twist") types.push("classic");
       else if (i === n - 1) types.push("double");
       else if (i === 1 || i === 5) types.push("letter");
       else if (i === 3) types.push("hive");
@@ -372,14 +372,19 @@ export class Room {
     let idx = prompt.answers.map((_, i) => i).filter((i) => !mine.some((a) => a.k === i));
     if (r.letter) idx = idx.filter((i) => firstLetter(prompt.answers[i][0]) === r.letter.toLowerCase());
     if (!idx.length) { delete g.botNext[b.id]; return; }
-    // better players dig deeper into the list; in Hivemind everyone goes for the obvious
-    const curve = r.type === "hive" ? 4 : 3 - b.skill * 1.8;
+    // bots mostly blurt the obvious stuff; the sharper ones dig a little deeper
+    const curve = r.type === "hive" ? 4 : 7 - b.skill * 3;
+    // and they rarely know the deep cuts past the hand-picked list
+    const known = idx.filter((x) => x < (prompt.core || prompt.answers.length));
+    if (known.length && Math.random() > 0.06 + b.skill * 0.1) idx = known;
     const i = idx[Math.min(idx.length - 1, Math.floor(Math.pow(Math.random(), curve) * idx.length))];
     let text = prompt.answers[i][0];
-    if (Math.random() < 0.12 && text.length > 6) { const c = between(1, text.length - 1); text = text.slice(0, c) + text.slice(c + 1); }
-    if (Math.random() < 0.05) text = pick(["idk", "umm", "pass"]);
+    if (Math.random() < 0.15 && text.length > 6) { const c = between(1, text.length - 1); text = text.slice(0, c) + text.slice(c + 1); }
+    // sometimes they just say something from a different topic entirely
+    if (Math.random() < 0.18 - b.skill * 0.2) text = pick(pick(PROMPTS).answers)[0];
+    if (Math.random() < 0.08) text = pick(["idk", "umm", "pass", "uhh", "wait what"]);
     this.answer(b.id, text.toLowerCase(), now);
-    g.botNext[b.id] = now + between(2500, 7000) - b.skill * 1500;
+    g.botNext[b.id] = now + between(3500, 9000) - b.skill * 1500;
   }
 
   /* ---------- messages ---------- */
@@ -411,8 +416,7 @@ export class Room {
         if ([30, 45, 60, 90].includes(m.time)) s.settings.time = m.time;
         if ([10, 15, 20].includes(m.time)) s.settings.oneTime = m.time;
         if (PACKS[m.pack]) s.settings.pack = m.pack;
-        if (typeof m.mix === "boolean") s.settings.mix = m.mix;
-        if (m.mode === "one" || m.mode === "many") s.settings.mode = m.mode;
+        if (["one", "many", "twist"].includes(m.mode)) s.settings.mode = m.mode;
         if (typeof m.open === "boolean" && s.kind === "party") s.open = m.open;
         return;
       case "ans":

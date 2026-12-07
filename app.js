@@ -372,8 +372,8 @@ function timeOptions(mode) {
   $("setTime").dataset.mode = mode;
   $("setTime").innerHTML = list.map((t) => `<option value="${t}">${t}s</option>`).join("");
 }
-const sendSettings = () => send({ t: "settings", mode: $("setMode").value, pack: $("setPack").value, rounds: +$("setRounds").value, time: +$("setTime").value, mix: $("setMix").checked, open: $("setOpen").checked });
-for (const id of ["setMode", "setPack", "setRounds", "setTime", "setMix", "setOpen"]) $(id).onchange = sendSettings;
+const sendSettings = () => send({ t: "settings", mode: $("setMode").value, pack: $("setPack").value, rounds: +$("setRounds").value, time: +$("setTime").value, open: $("setOpen").checked });
+for (const id of ["setMode", "setPack", "setRounds", "setTime", "setOpen"]) $(id).onchange = sendSettings;
 $("addBot").onclick = () => send({ t: "addbot" });
 $("startBtn").onclick = () => send({ t: "start" });
 $("copyLink").onclick = async () => {
@@ -404,9 +404,8 @@ function renderLobby() {
   $("lobbyNote").textContent = quick ? (v.startsIn ? `Quick play starts in ${Math.ceil(v.startsIn / 1000)}s. Bots fill empty seats.` : "Waiting for players…")
     : local ? "Add more bots if you like, then start." : host ? "Share the code or invite link. Start whenever you like, even alone." : "Waiting for the host to start…";
   const s = v.settings;
-  const mode = s.mode === "many" ? "many" : "one"; timeOptions(mode);
-  for (const [id, val] of [["setMode", mode], ["setPack", s.pack], ["setRounds", s.rounds], ["setTime", mode === "one" ? s.oneTime || 15 : s.time]]) { $(id).value = String(val); $(id).disabled = !host || quick; }
-  $("setMix").checked = s.mix; $("setMix").disabled = !host || quick;
+  const mode = ["many", "twist"].includes(s.mode) ? s.mode : "one"; timeOptions(mode === "many" ? "many" : "one");
+  for (const [id, val] of [["setMode", mode], ["setPack", s.pack], ["setRounds", s.rounds], ["setTime", mode !== "many" ? s.oneTime || 15 : s.time]]) { $(id).value = String(val); $(id).disabled = !host || quick; }
   $("setOpen").checked = v.open; $("setOpen").disabled = !host;
   $("openWrap").hidden = v.kind !== "party";
 }
