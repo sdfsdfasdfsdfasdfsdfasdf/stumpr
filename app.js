@@ -452,6 +452,7 @@ function renderGame() {
     $("introQ").innerHTML = `${g.cat ? `<small>${esc(g.cat)}</small>` : ""}<span>${esc(g.q || "")}</span>`;
     // the round's twists, only when it has any
     const tags = [];
+    if (g.one && g.type !== "hive") tags.push(["one", "☝️ One answer only", "your first real answer locks in · misses are free"]);
     if (g.type === "letter") tags.push(["letter", `${ICON.letter} Letter Lock`, `starts with ${g.letter} · points ×1.5`]);
     if (g.type === "double") tags.push(["double", `${ICON.double} Double Stakes`, "points ×2"]);
     if (g.type === "hive") tags.push(["hive", `${ICON.hive} Hivemind`, "match the crowd"]);

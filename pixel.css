@@ -691,3 +691,4 @@ body::after { content: none !important; }
 #game .timer.hurry b { color: #fff; }
 #game .time { display: none !important; }
 @media (max-width: 560px) { .intro-q { padding: 16px 12px 18px; } .itag b { font-size: 10px; } .intro .count { width: 64px; height: 64px; font-size: 30px; } }
+.itag.one { box-shadow: 0 0 0 4px #ff4f9a, var(--drop); }
