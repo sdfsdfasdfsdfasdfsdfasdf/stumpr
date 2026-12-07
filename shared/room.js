@@ -8,7 +8,7 @@ export const LOOKS = { colors: 10, tops: 12 };
 const QUICK_SIZE = 4;
 const SOLO_BOTS = 3;
 const BOT_NAMES = ["Milo", "Juno", "Pixel", "Ziggy", "Nova", "Bean", "Waffles", "Taco", "Echo", "Rex", "Luna", "Mochi", "Biscuit", "Noodle", "Sprocket", "Kiwi", "Dot", "Banjo"];
-const T = { intro: 3000, hive: 25000, revealBase: 10000, revealEach: 400, revealMax: 24000, quickStart: 15000, quickAgain: 25000, lobbyGrace: 20000, empty: 90000 };
+const T = { intro: 3000, hive: 25000, revealBase: 10000, revealEach: 400, revealMax: 24000, quickStart: 10000, quickAgain: 25000, lobbyGrace: 20000, empty: 90000 };
 const MAX_ANSWERS = 40, HIVE_ANSWERS = 3, BONUS = 1000, MAX_TRIES = 12;
 // what each round type means when everyone gets just one answer
 const ONE_NOTES = {
@@ -42,7 +42,7 @@ export function freshState(code, kind, now) {
   return {
     code, kind, // "party" | "quick" | "solo" | "daily"
     open: false, players: [], hostId: null, nextId: 1,
-    settings: { rounds: 5, time: 45, oneTime: 15, pack: "classic", mode: "one" },
+    settings: { rounds: 5, time: 45, oneTime: 15, pack: "classic", mode: kind === "quick" ? "many" : "one" },
     phase: "lobby", game: null, deadline: 0, botAt: 0, startAt: 0, emptyAt: now + T.empty,
     chat: [], chatId: 0, stamp: 0, recent: [],
   };

@@ -372,14 +372,14 @@ function render(v) {
   const phase = v.phase;
   if (v.game && v.kind !== "daily") saw(v.game.pid);
   music.tune(phase === "play" || phase === "intro" ? "play" : "menu");
-  const screen = phase === "lobby" ? "lobby" : phase === "podium" ? "podium" : "game";
+  const screen = phase === "lobby" ? (v.kind === "quick" ? "wait" : "lobby") : phase === "podium" ? "podium" : "game";
   if (!$(screen).classList.contains("on")) show(screen);
   // landed in a game that was already going
   if (!prev && v.game && phase !== "podium" && v.kind !== "daily" && v.kind !== "solo") toast(`You jumped in at round ${v.game.round + 1} of ${v.game.rounds}. Go!`);
   document.body.classList.toggle("solo-daily", v.kind === "daily");
   noteBubbles();
   renderChat();
-  if (phase === "lobby") renderLobby();
+  if (phase === "lobby") v.kind === "quick" ? renderWait() : renderLobby();
   else if (phase === "podium") renderPodium();
   else renderGame();
 }
@@ -445,6 +445,19 @@ function renderLobby() {
   $("setNote").hidden = !$("setNote").textContent;
 }
 
+
+// quick play waits a few seconds for other people, then bots fill the seats
+function renderWait() {
+  const v = view, people = v.players.filter((p) => !p.bot).length;
+  $("waitPlayers").innerHTML = v.players.map((p) => whoCard(p)).join("") + `<div class="who empty">…</div>`.repeat(Math.max(0, 4 - v.players.length));
+  const M = MODES[v.settings.mode] || MODES.one; $("waitMode").textContent = `${M.icon} ${M.name}${v.settings.mode === "many" ? " · type as many as you can" : ""}`;
+  $("waitNote").textContent = people > 1 ? `${people} players here. Starting soon!` : "Bots join if nobody else shows up";
+  waitTick();
+}
+function waitTick() {
+  const s = startsAt ? Math.max(0, Math.ceil((startsAt - performance.now()) / 1000)) : 10;
+  if ($("waitNum").textContent !== String(s)) { $("waitNum").textContent = s; if (s > 0 && s <= 3) tone(520, 0.06, "square", 0.03); }
+}
 /* ---------- chat ---------- */
 
 function renderChat() {
@@ -545,6 +558,7 @@ function renderPlay() {
   if (fresh || shown > g.mine.length) $("mine").innerHTML = g.mine.map((a) => chip(a, false)).reverse().join("");
   else if (g.mine.length > shown) $("mine").insertAdjacentHTML("afterbegin", g.mine.slice(shown).map((a) => chip(a, true)).reverse().join(""));
   const okN = g.mine.filter((a) => a.ok).length;
+  fire(g.one || g.type === "hive" ? 0 : streakOf(g.mine), fresh);
   if (g.one) {
     const locked = okN > 0;
     $("playView").classList.toggle("locked", locked);
@@ -568,6 +582,29 @@ function renderPlay() {
   $("playPlayers").innerHTML = v.players.filter((p) => !p.left).map((p) => whoCard(p, { mood: p.done ? "happy" : "think", bubble: `<span class="bubble ${p.done ? "done" : ""}">${p.done ? "✓" : p.count}</span>` })).join("");
 }
 
+
+// Many Answers: good answers in a row set the answer box on fire
+const streakOf = (mine) => { let n = 0; for (let i = mine.length - 1; i >= 0 && mine[i].ok; i--) n++; return n; };
+let fireWas = 0;
+function fire(n, fresh) {
+  const lvl = n >= 12 ? 4 : n >= 8 ? 3 : n >= 5 ? 2 : n >= 3 ? 1 : 0;
+  const form = $("ansForm"), badge = $("streak");
+  form.classList.remove("fire1", "fire2", "fire3", "fire4");
+  if (lvl) form.classList.add("fire" + lvl);
+  form.classList.toggle("fire", lvl > 0);
+  if (lvl) {
+    badge.textContent = `🔥 ${n} in a row${lvl === 4 ? "!!" : lvl === 3 ? "!" : ""}`;
+    if (!fresh && n > fireWas) { badge.classList.remove("pop"); void badge.offsetWidth; badge.classList.add("pop"); }
+    if (!fresh && [3, 5, 8, 12, 16, 20].includes(n) && n > fireWas) {
+      [0, 70, 140].slice(0, lvl).forEach((d, i) => setTimeout(() => tone(440 + i * 220 + lvl * 60, 0.08, "square", 0.05), d));
+      if (lvl >= 3) toast(lvl === 4 ? `🔥🔥 UNSTOPPABLE! ${n} in a row` : `🔥 ON FIRE! ${n} in a row`);
+    }
+  } else if (!fresh && fireWas >= 3) {
+    badge.textContent = "💨 streak lost"; badge.classList.remove("pop"); void badge.offsetWidth; badge.classList.add("out");
+    setTimeout(() => { if (!form.classList.contains("fire")) badge.textContent = ""; badge.classList.remove("out"); }, 1200);
+  } else if (fresh) badge.textContent = "";
+  fireWas = n;
+}
 // a line under the answer box saying why the last answer didn't count
 let hintTimer;
 function hint(text) {
@@ -798,7 +835,7 @@ function frame() {
     if ($("timerNum").textContent !== String(s)) $("timerNum").textContent = s;
     if (hurry && s !== lastTick && s > 0) { lastTick = s; sfx.tick(); }
   }
-  if (view.phase === "lobby" && view.kind === "quick" && startsAt) $("lobbyNote").textContent = `Quick play starts in ${Math.max(0, Math.ceil((startsAt - performance.now()) / 1000))}s. Bots fill empty seats.`;
+  if (view.phase === "lobby" && view.kind === "quick") waitTick();
   if (view.phase === "podium" && view.kind === "quick" && startsAt) $("podiumNote").textContent = `Next game in ${Math.max(0, Math.ceil((startsAt - performance.now()) / 1000))}s`;
 }
 requestAnimationFrame(frame);

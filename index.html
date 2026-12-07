@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=32">
-<link rel="stylesheet" href="pixel.css?v=32">
+<link rel="stylesheet" href="style.css?v=33">
+<link rel="stylesheet" href="pixel.css?v=33">
 </head>
 <body>
 <div id="set" aria-hidden="true"></div>
@@ -93,6 +93,17 @@
   </div>
 </main>
 
+<!-- quick play: a plain waiting screen, no room settings -->
+<main id="wait" class="screen">
+  <div class="topbar"><button class="btn small ghost" data-leave type="button">← Leave</button></div>
+  <section class="waitbox card">
+    <h2 class="wait-h">Waiting for players<span class="dots"><i>.</i><i>.</i><i>.</i></span></h2>
+    <div id="waitPlayers" class="crowd"></div>
+    <div class="wait-count"><b id="waitNum">10</b><small id="waitNote">Bots join if nobody else shows up</small></div>
+    <p class="wait-mode" id="waitMode"></p>
+  </section>
+</main>
+
 <!-- in a game -->
 <main id="game" class="screen">
   <div class="topbar">
@@ -120,6 +131,7 @@
     <form id="ansForm" class="ans">
       <input id="ansInput" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Type an answer, press Enter">
       <button class="btn go" type="submit">Go</button>
+      <div class="flames" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="streak" id="streak"></span>
     </form>
     <div class="ans-hint" id="ansHint" aria-live="polite"></div>
     <div class="mine" id="mine"></div>
@@ -186,6 +198,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="fx" aria-hidden="true"></div>
 
-<script type="module" src="app.js?v=32"></script>
+<script type="module" src="app.js?v=33"></script>
 </body>
 </html>
