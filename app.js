@@ -264,7 +264,13 @@ function modal(html) { $("modalBody").innerHTML = html; $("modal").hidden = fals
 function closeModal() { $("modal").hidden = true; }
 $("modalX").onclick = closeModal;
 $("modal").onclick = (e) => { if (e.target === $("modal")) closeModal(); };
-addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeModal();
+  // Enter moves things along when you are not typing: next round, or play again
+  if (e.key !== "Enter" || e.repeat || !$("modal").hidden || /INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName || "")) return;
+  const btn = view?.phase === "reveal" ? $("nextBtn") : view?.phase === "podium" ? $("againBtn") : null;
+  if (btn && !btn.hidden && !btn.disabled && btn.offsetParent) { e.preventDefault(); btn.click(); }
+});
 
 function customise() {
   const draw = () => {
@@ -682,7 +688,7 @@ function renderPodium() {
   const host = isHost() && v.kind !== "quick";
   $("againBtn").hidden = !host || !!g.daily;
   $("toLobbyBtn").hidden = !host || !!g.daily || kindNow === "solo";
-  $("shareBtn").hidden = !g.daily;
+  $("shareBtn").hidden = !g.daily && v.players.filter((p) => !p.bot).length < 1;
   document.querySelector(".podium-grid .chatbox").hidden = !!g.daily;
   $("podiumNote").textContent = v.kind === "quick" ? (v.startsIn ? `Next game in ${Math.ceil(v.startsIn / 1000)}s` : "") : g.daily ? "" : host ? "" : "Waiting for the host…";
 }
@@ -723,7 +729,16 @@ async function share(d) {
   const text = shareText(d);
   try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast("Copied! Paste it anywhere."); } } catch {}
 }
-$("shareBtn").onclick = () => share(JSON.parse(store(localStorage, "stumpr.daily." + day)));
+$("shareBtn").onclick = async () => {
+  if (view?.game?.daily) return share(JSON.parse(store(localStorage, "stumpr.daily." + day)));
+  // a normal game: your place, score and best deep cut
+  const ranked = [...view.players].filter((p) => !p.left || p.score).sort((a, b) => b.score - a.score);
+  const me = P(view.you), pl = place(ranked, view.you), cut = view.game.best.find((b) => b.pid === view.you);
+  const text = `${pl === 1 ? "🏆 I won" : `I came ${ordinal(pl)} of ${ranked.length}`} at Stumpr with ${fmt(me?.score || 0)} points 🧠${cut ? `
+My deep cut: “${cut.text}”` : ""}
+stumpr.party`;
+  try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast("Copied! Paste it anywhere."); } } catch {}
+};
 function showDailyDone(d) {
   modal(`<h2>Daily Stump #${d.day}</h2><p>You already played today's. New one at midnight UTC.</p><div class="daily-sum"><div class="big">${fmt(d.score)}</div></div><pre style="font:inherit;white-space:pre-wrap">${esc(shareText(d))}</pre><button class="btn go" id="dShare" type="button" style="width:100%">Share</button>`);
   $("dShare").onclick = () => share(d);
@@ -736,7 +751,7 @@ function frame() {
   if (!view) return;
   const left = Math.max(0, endsAt - performance.now());
   const s = Math.ceil(left / 1000);
-  if (view.phase === "intro" && $("introCount").textContent !== String(s)) { const c = $("introCount"); c.textContent = s; c.style.animation = "none"; void c.offsetWidth; c.style.animation = ""; }
+  if (view.phase === "intro" && $("introCount").textContent !== String(s)) { const c = $("introCount"); c.textContent = s; if (s > 0 && s <= 3) tone(s === 1 ? 880 : 660, 0.09, "square", 0.05); c.style.animation = "none"; void c.offsetWidth; c.style.animation = ""; }
   if (view.phase === "play" || view.phase === "intro") {
     const frac = span ? left / span : 0;
     $("timerBar").style.transform = `scaleX(${frac})`;
