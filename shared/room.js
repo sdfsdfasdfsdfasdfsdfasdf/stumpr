@@ -48,6 +48,9 @@ export function freshState(code, kind, now) {
   };
 }
 
+// bots are not all alike: most are casual, some are decent, a few are really sharp
+const botSkill = () => { const r = Math.random(); return r < 0.35 ? 0.05 + Math.random() * 0.25 : r < 0.75 ? 0.3 + Math.random() * 0.3 : r < 0.94 ? 0.6 + Math.random() * 0.25 : 0.85 + Math.random() * 0.15; };
+
 export class Room {
   constructor(state) {
     this.s = state;
@@ -71,7 +74,7 @@ export class Room {
     const p = {
       id: "p" + this.s.nextId++, token, name: n, bot, connected: true, score: 0, goneAt: 0, lastChat: 0,
       look: { c: ok(look.c, LOOKS.colors) ? look.c : rand(LOOKS.colors), t: ok(look.t, LOOKS.tops) ? look.t : rand(LOOKS.tops) },
-      skill: bot ? 0.05 + Math.random() * 0.35 : 0,
+      skill: bot ? botSkill() : 0,
     };
     this.s.players.push(p);
     return p;
@@ -167,17 +170,24 @@ export class Room {
     }
     const pool = PROMPTS.filter((p) => s.settings.pack === "all" || p.pack === s.settings.pack);
     const used = new Set();
-    const seen = new Set(this.humans().flatMap((p) => p.seen || []));
+    // every player in the room counts: a question nobody has had beats one a few have had,
+    // and one someone had long ago beats one they just had
+    const people = this.humans();
+    const heat = (id) => people.reduce((sum, h) => { const at = (h.seen || []).lastIndexOf(id); return at < 0 ? sum : sum + 1000 + (150 - ((h.seen.length - at))); }, 0);
     return types.map((type) => {
       const fits = (p) => !used.has(p.id) && !s.recent.includes(p.id) && (type !== "letter" || p.answers.length >= 45);
-      let options = pool.filter((p) => fits(p) && !seen.has(p.id)); // nobody here has had it, in any room
-      if (!options.length) { const lately = new Set(this.humans().flatMap((p) => (p.seen || []).slice(-40))); options = pool.filter((p) => fits(p) && !lately.has(p.id)); }
-      if (!options.length) options = pool.filter(fits);
+      let options = pool.filter(fits);
+      if (options.length) {
+        const ranked = options.map((p) => [heat(p.id), p]).sort((a, b) => a[0] - b[0]);
+        const fresh = ranked.filter(([h]) => h === 0);
+        options = (fresh.length ? fresh : ranked.slice(0, Math.max(3, Math.ceil(ranked.length / 5)))).map(([, p]) => p);
+      }
       if (!options.length) options = pool.filter((p) => !used.has(p.id) && (type !== "letter" || p.answers.length >= 45));
       if (!options.length) options = PROMPTS.filter((p) => !used.has(p.id) && p.answers.length >= 45);
       const p = pick(options);
       used.add(p.id);
       s.recent = [...s.recent.slice(-30), p.id];
+      for (const h of people) h.seen = [...(h.seen || []).filter((x) => x !== p.id), p.id].slice(-150);
       return type === "letter" ? { pid: p.id, type, letter: pick(letters(p, 5)).toUpperCase() } : { pid: p.id, type };
     });
   }
@@ -378,16 +388,16 @@ export class Room {
     if (r.letter) idx = idx.filter((i) => firstLetter(prompt.answers[i][0]) === r.letter.toLowerCase());
     if (!idx.length) { delete g.botNext[b.id]; return; }
     // bots mostly blurt the obvious stuff; the sharper ones dig a little deeper
-    const curve = r.type === "hive" ? 4 : 7 - b.skill * 3;
+    const curve = r.type === "hive" ? 4 : 1 / (0.08 + b.skill * 0.42) - 1;
     // and they rarely know the deep cuts past the hand-picked list
     const known = idx.filter((x) => x < (prompt.core || prompt.answers.length));
-    if (known.length && Math.random() > 0.06 + b.skill * 0.1) idx = known;
+    if (known.length && Math.random() > 0.03 + b.skill * b.skill * 0.3) idx = known;
     const i = idx[Math.min(idx.length - 1, Math.floor(Math.pow(Math.random(), curve) * idx.length))];
     let text = prompt.answers[i][0];
-    if (Math.random() < 0.15 && text.length > 6) { const c = between(1, text.length - 1); text = text.slice(0, c) + text.slice(c + 1); }
+    if (Math.random() < 0.18 - b.skill * 0.12 && text.length > 6) { const c = between(1, text.length - 1); text = text.slice(0, c) + text.slice(c + 1); }
     // sometimes they just say something from a different topic entirely
     if (Math.random() < 0.18 - b.skill * 0.2) text = pick(pick(PROMPTS).answers)[0];
-    if (Math.random() < 0.08) text = pick(["idk", "umm", "pass", "uhh", "wait what"]);
+    if (Math.random() < 0.1 - b.skill * 0.08) text = pick(["idk", "umm", "pass", "uhh", "wait what"]);
     this.answer(b.id, text.toLowerCase(), now);
     g.botNext[b.id] = now + between(3500, 9000) - b.skill * 1500;
   }

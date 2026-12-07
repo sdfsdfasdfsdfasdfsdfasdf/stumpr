@@ -540,6 +540,7 @@ function renderPlay() {
     ? `<span class="chip ok t${a.tier}${isNew ? " new" : ""}"${a.lucky ? ` title="You typed “${esc(a.t)}”"` : ""}><b>${esc(a.as || a.t)}</b><em>${TIERS[a.tier].name}</em><span class="cp">${fmt(a.pts)}</span></span>`
     : a.ok ? `<span class="chip ok${isNew ? " new" : ""}">${esc(a.t)}${a.as && a.as.toLowerCase() !== a.t.toLowerCase() ? ` <span class="as">→ ${esc(a.as)}</span>` : ""}</span>`
     : `<span class="chip no${a.why ? " has-why" : ""}${isNew ? " new" : ""}"><s>${esc(a.t)}</s><small class="why">${esc(a.bad === "letter" ? `doesn't start with ${g.letter}` : a.why || "not on our list")}</small></span>`;
+  $("mine").classList.toggle("quiet", !g.one);
   const shown = $("mine").childElementCount;
   if (fresh || shown > g.mine.length) $("mine").innerHTML = g.mine.map((a) => chip(a, false)).reverse().join("");
   else if (g.mine.length > shown) $("mine").insertAdjacentHTML("afterbegin", g.mine.slice(shown).map((a) => chip(a, true)).reverse().join(""));
