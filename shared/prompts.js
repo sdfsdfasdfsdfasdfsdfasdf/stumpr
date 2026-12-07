@@ -3,6 +3,7 @@
 // Packs: classic, food, world, nature, pop, science, plus cs, geo and history (topics2.js).
 
 import { MORE } from "./more.js";
+import { CLASSIC2 } from "./classic2.js";
 import { EXTRA } from "./extra.js";
 import { TOPICS2, MOVE } from "./topics2.js";
 
@@ -113,7 +114,7 @@ const parse = (list, seen, out) => {
   return out;
 };
 
-export const PROMPTS = [...RAW, ...MORE, ...TOPICS2.map((t) => [...t, true])].map(([id, pack, q, list, fresh]) => {
+export const PROMPTS = [...RAW, ...MORE, ...CLASSIC2, ...TOPICS2.map((t) => [...t, true])].map(([id, pack, q, list, fresh]) => {
   const seen = new Set();
   const answers = parse(list, seen, []);
   const core = answers.length;

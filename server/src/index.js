@@ -72,7 +72,7 @@ export class Lobby extends DurableObject {
     const quick = Object.values(all).filter((r) => r.kind === "quick").reduce((n, r) => n + r.count, 0);
     const open = Object.entries(all)
       .filter(([, r]) => r.kind === "party" && r.open && r.count > 0 && r.count < MAX_PLAYERS)
-      .map(([code, r]) => ({ code, count: r.count, name: r.name, waiting: r.waiting, pack: r.pack }))
+      .map(([code, r]) => ({ code, count: r.count, name: r.name, waiting: r.waiting, pack: r.pack, mode: r.mode || "one" }))
       .sort((a, b) => b.waiting - a.waiting || b.count - a.count)
       .slice(0, 30);
     return { playing, quick, open };
@@ -107,7 +107,7 @@ export class GameRoom extends DurableObject {
   }
 
   async webSocketMessage(ws, raw) {
-    if (typeof raw !== "string" || raw.length > 600) return;
+    if (typeof raw !== "string" || raw.length > 4000) return;
     let m;
     try { m = JSON.parse(raw); } catch { return; }
     const att = ws.deserializeAttachment();
@@ -121,7 +121,7 @@ export class GameRoom extends DurableObject {
         this.room = new Room(freshState(att.code, kind, now));
       }
       const look = m.look && typeof m.look === "object" ? { c: m.look.c, t: m.look.t } : {};
-      const res = this.room.join(m.token, m.name, now, look);
+      const res = this.room.join(m.token, m.name, now, look, Array.isArray(m.seen) ? m.seen.slice(-150) : null);
       if (res.error) return this.refuse(ws, res.error);
       for (const other of this.ctx.getWebSockets()) {
         if (other !== ws && other.deserializeAttachment()?.id === res.id) { other.serializeAttachment({ code: att.code, id: null }); this.refuse(other, "You joined from another tab."); }
@@ -186,7 +186,7 @@ export class GameRoom extends DurableObject {
     const host = room.player(s.hostId);
     await this.tellLobby(s.code, {
       kind: s.kind, open: s.open, count: room.humans().filter((p) => p.connected).length,
-      waiting: !room.inPlay(), name: host ? host.name : "", pack: s.settings.pack,
+      waiting: !room.inPlay(), name: host ? host.name : "", pack: s.settings.pack, mode: s.settings.mode,
       phase: s.phase, round: s.game ? s.game.round : -1, rounds: s.game ? s.game.rounds.length : 0,
     });
   }

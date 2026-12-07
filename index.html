@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=29">
-<link rel="stylesheet" href="pixel.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="pixel.css?v=30">
 </head>
 <body>
 <div id="set" aria-hidden="true"></div>
@@ -52,7 +52,7 @@
     <div class="hstep"><span class="hn">3</span><b>Go rare</b><p><span class="ex e0">Apple <s>500</s> ÷3</span> <span class="ex e4">Durian 7,500</span></p></div>
   </section>
   <div class="tiers" id="tierLegend" hidden></div>
-  <button id="achBtn" class="ach-btn" type="button">🏆 Achievements <b id="achCount">0/12</b></button>
+  <div class="homebtns"><button id="howBtn" class="ach-btn" type="button">❓ How to play</button><button id="achBtn" class="ach-btn" type="button">🏆 Achievements <b id="achCount">0/12</b></button></div>
   <footer class="foot">
     <button id="sound" class="link" type="button">Sound: on</button> · <button id="music" class="link" type="button">Music: on</button> · <a href="mailto:hello@stumpr.party">Contact</a> · <span>© 2026 Stumpr</span>
   </footer>
@@ -64,6 +64,7 @@
     <button class="btn small ghost" data-leave type="button">← Leave</button>
     <div class="roomcode"><span>Room</span><b id="roomCode">-----</b><button id="copyLink" class="btn small" type="button">Copy invite</button></div>
   </div>
+  <section class="modecard" id="modeCard"><span class="mc-ico" id="mcIco" aria-hidden="true">🎯</span><div class="mc-txt"><small>This room plays</small><b id="mcName">One Answer</b><p id="mcHow"></p></div><div class="mc-facts" id="mcFacts"></div></section>
   <div class="lobby-grid">
     <section class="card">
       <h2 id="lobbyTitle">Players</h2>
@@ -77,10 +78,11 @@
     </section>
     <section class="card settings">
       <h2>Settings</h2>
-      <label>Mode <select id="setMode"><option value="one">One answer: go for the rarest</option><option value="many">Many answers: name as many as you can</option><option value="twist">Twists: one answer, with surprise rule rounds</option></select></label>
+      <label>Mode <select id="setMode"><option value="one">🎯 One Answer</option><option value="many">📝 Many Answers</option><option value="twist">🌀 Twists</option></select></label>
       <label>Pack <select id="setPack"></select></label>
       <label>Rounds <select id="setRounds"><option value="3">3</option><option value="5">5</option><option value="7">7</option></select></label>
       <label>Time per round <select id="setTime"><option value="30">30s</option><option value="45">45s</option><option value="60">60s</option><option value="90">90s</option></select></label>
+      <p id="setNote" class="note"></p>
       <label class="check" id="openWrap"><input type="checkbox" id="setOpen"> Open: anyone can find and join this room</label>
     </section>
     <section class="card chatbox">
@@ -184,6 +186,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="fx" aria-hidden="true"></div>
 
-<script type="module" src="app.js?v=29"></script>
+<script type="module" src="app.js?v=30"></script>
 </body>
 </html>

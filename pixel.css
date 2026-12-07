@@ -692,3 +692,43 @@ body::after { content: none !important; }
 #game .time { display: none !important; }
 @media (max-width: 560px) { .intro-q { padding: 16px 12px 18px; } .itag b { font-size: 10px; } .intro .count { width: 64px; height: 64px; font-size: 30px; } }
 .itag.one { box-shadow: 0 0 0 4px #ff4f9a, var(--drop); }
+
+/* ---------- lobby: what this room plays ---------- */
+#lobby .modecard {
+  display: flex; align-items: center; gap: 16px; margin: 4px 4px 18px; padding: 14px 18px;
+  background: var(--paper); color: var(--ink); box-shadow: var(--ring), var(--drop);
+  --mc: #ff4f9a;
+}
+#lobby .modecard[data-mode="many"] { --mc: #38b6ff; }
+#lobby .modecard[data-mode="twist"] { --mc: #9b6bff; }
+.modecard .mc-ico { flex: none; width: 64px; height: 64px; display: grid; place-items: center; font-size: 34px; background: var(--mc); box-shadow: var(--ring), inset -4px -4px 0 rgba(0,0,0,.25), inset 4px 4px 0 rgba(255,255,255,.35); }
+.modecard .mc-txt { flex: 1; min-width: 0; }
+.modecard small { display: block; font: 9px "Press Start 2P", monospace; text-transform: uppercase; opacity: .6; margin-bottom: 6px; }
+.modecard b { display: block; font: 18px "Press Start 2P", monospace; color: var(--mc); text-shadow: 2px 2px 0 var(--ink); margin-bottom: 8px; }
+.modecard p { margin: 0; font: 500 17px/1.3 "Pixelify Sans", sans-serif; }
+.modecard .mc-facts { flex: none; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.modecard .mc-facts span { font: 10px "Press Start 2P", monospace; background: var(--ink); color: #fff; padding: 7px 10px; text-align: center; }
+@media (max-width: 640px) {
+  #lobby .modecard { flex-wrap: wrap; gap: 12px; }
+  .modecard .mc-ico { width: 48px; height: 48px; font-size: 26px; }
+  .modecard .mc-txt { flex-basis: calc(100% - 64px); }
+  .modecard .mc-facts { flex-direction: row; flex-wrap: wrap; width: 100%; }
+  .modecard b { font-size: 14px; }
+}
+
+/* ---------- home buttons, how to play ---------- */
+.homebtns { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+.howto h3 { font: 12px "Press Start 2P", monospace; color: #ff4f9a; margin: 18px 0 8px; }
+.howto h3:first-child { margin-top: 4px; }
+.howto p { margin: 0 0 6px; font-size: 17px; line-height: 1.35; }
+.howto em { font-style: normal; color: #4a2a96; font-weight: 600; }
+.howtiers { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.howtiers span { background: var(--tc); color: var(--ink); padding: 6px 8px; font: 9px "Press Start 2P", monospace; box-shadow: 0 0 0 2px var(--ink); }
+.howtiers b { display: block; margin-top: 4px; }
+.howmode { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0; }
+.howmode > span { flex: none; font-size: 26px; width: 40px; text-align: center; }
+.howmode b { font: 10px "Press Start 2P", monospace; }
+.howmode p { margin-top: 6px; }
+.howwhere { margin: 0; padding-left: 0; list-style: none; }
+.howwhere li { margin: 6px 0; font-size: 17px; }
+.howwhere b { font-weight: 700; }

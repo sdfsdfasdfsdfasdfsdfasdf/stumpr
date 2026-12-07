@@ -84,7 +84,7 @@ export class Room {
     return this.addPlayer(pick(free.length ? free : BOT_NAMES), null, true);
   }
 
-  join(token, name, now, look) {
+  join(token, name, now, look, seen) {
     let p = this.s.players.find((x) => !x.bot && x.token === token);
     if (p) {
       p.connected = true; p.goneAt = 0; p.left = false;
@@ -99,6 +99,7 @@ export class Room {
       p = this.addPlayer(cleanText(name, 16) || "Player", token, false, look || {});
       this.say(`${p.name} joined`);
     }
+    if (Array.isArray(seen)) p.seen = seen.filter((id) => typeof id === "string" && PROMPT_BY_ID[id]).slice(-150);
     if (!this.player(this.s.hostId) || this.player(this.s.hostId).bot) this.s.hostId = p.id;
     this.s.emptyAt = 0;
     if (this.s.kind === "quick" && !this.inPlay() && !this.s.startAt) this.s.startAt = now + T.quickStart;
@@ -166,8 +167,12 @@ export class Room {
     }
     const pool = PROMPTS.filter((p) => s.settings.pack === "all" || p.pack === s.settings.pack);
     const used = new Set();
+    const seen = new Set(this.humans().flatMap((p) => p.seen || []));
     return types.map((type) => {
-      let options = pool.filter((p) => !used.has(p.id) && !s.recent.includes(p.id) && (type !== "letter" || p.answers.length >= 45));
+      const fits = (p) => !used.has(p.id) && !s.recent.includes(p.id) && (type !== "letter" || p.answers.length >= 45);
+      let options = pool.filter((p) => fits(p) && !seen.has(p.id)); // nobody here has had it, in any room
+      if (!options.length) { const lately = new Set(this.humans().flatMap((p) => (p.seen || []).slice(-40))); options = pool.filter((p) => fits(p) && !lately.has(p.id)); }
+      if (!options.length) options = pool.filter(fits);
       if (!options.length) options = pool.filter((p) => !used.has(p.id) && (type !== "letter" || p.answers.length >= 45));
       if (!options.length) options = PROMPTS.filter((p) => !used.has(p.id) && p.answers.length >= 45);
       const p = pick(options);
@@ -510,7 +515,7 @@ export class Room {
       v.game.limit = this.one() ? 1 : r.type === "hive" ? HIVE_ANSWERS : MAX_ANSWERS;
       if (this.one()) { v.game.one = true; v.game.typeNote = ONE_NOTES[r.type]; }
       v.game.span = s.phase === "intro" ? T.intro : s.phase === "play" ? this.playTime() : 0;
-      v.game.q = prompt.q;
+      v.game.q = prompt.q; v.game.pid = r.pid;
       const n = prompt.answers.length, mult = TYPES[r.type].mult, hive = r.type === "hive";
       v.game.cat = PACKS[prompt.pack]?.name || "";
       // rarity and points show the moment an answer lands (before any splitting); Hivemind keeps them hidden

@@ -1,5 +1,5 @@
 import { Room, freshState, dailyNumber, LOOKS } from "./shared/room.js";
-import { PACKS, TIERS } from "./shared/prompts.js";
+import { PACKS, TIERS, PROMPTS } from "./shared/prompts.js";
 import { createMusic } from "./music.js?v=12";
 import { stumpy, COLORS, TOPS } from "./avatar.js?v=9";
 import { startStage } from "./stage.js?v=2";
@@ -17,6 +17,9 @@ const TIER_EMOJI = ["⬜", "🟩", "🟦", "🟪", "🟨"];
 
 const token = store(localStorage, "stumpr.token") || (() => { const t = crypto.getRandomValues(new Uint32Array(4)).join("-"); store(localStorage, "stumpr.token", t); return t; })();
 let look = (() => { try { const l = JSON.parse(store(localStorage, "stumpr.look")); if (l && l.c >= 0 && l.t >= 0) return l; } catch {} return { c: Math.floor(Math.random() * 6), t: [0, 1, 3, 8][Math.floor(Math.random() * 4)] }; })();
+// questions you have had, in any room, so the next game picks new ones
+let seen = (() => { try { const s = JSON.parse(store(localStorage, "stumpr.seen")); return Array.isArray(s) ? s : []; } catch { return []; } })();
+const saw = (pid) => { if (!pid || seen.at(-1) === pid) return; seen = [...seen.filter((x) => x !== pid), pid].slice(-150); store(localStorage, "stumpr.seen", JSON.stringify(seen)); };
 store(localStorage, "stumpr.look", JSON.stringify(look));
 
 /* ---------- little things ---------- */
@@ -128,7 +131,7 @@ function serverLink(code, create, name) {
   const open = () => {
     ws = new WebSocket(`${API.replace(/^http/, "ws")}/ws?room=${code}`);
     ws.onopen = () => {
-      ws.send(JSON.stringify({ t: "join", token, name, create, look }));
+      ws.send(JSON.stringify({ t: "join", token, name, create, look, seen }));
       ping = setInterval(() => ws.readyState === 1 && ws.send('{"t":"ping"}'), 25000);
     };
     ws.onmessage = (e) => {
@@ -163,7 +166,7 @@ function localLink(kind, name, bots = true) {
     const next = room.nextWake();
     if (next) timer = setTimeout(() => { room.tick(Date.now()); update(); }, Math.max(30, next - Date.now()));
   };
-  me = room.join(token, name, Date.now(), look).id;
+  me = room.join(token, name, Date.now(), look, seen).id;
   setTimeout(update);
   return {
     send: (m) => {
@@ -241,7 +244,7 @@ $("find").onclick = async () => {
   modal(`<h2>Open rooms</h2><div class="roomlist" id="roomList"><p class="note">Looking…</p></div>`);
   try {
     const { open } = await api("/rooms");
-    $("roomList").innerHTML = open.length ? open.map((r) => `<button data-code="${r.code}"><span><b>${esc(r.name || "A room")}'s room</b><small>${esc(PACKS[r.pack]?.name || "")} · ${r.waiting ? "waiting to start" : "mid-game, join in"}</small></span><span>${r.count} 👥</span></button>`).join("")
+    $("roomList").innerHTML = open.length ? open.map((r) => `<button data-code="${r.code}"><span><b>${esc(r.name || "A room")}'s room</b><small>${(MODES[r.mode] || MODES.one).icon} ${(MODES[r.mode] || MODES.one).name} · ${esc(PACKS[r.pack]?.name || "")} · ${r.waiting ? "waiting to start" : "mid-game, join in"}</small></span><span>${r.count} 👥</span></button>`).join("")
       : `<p class="note">No open rooms right now. Make one and tick “Open”, or hit Quick Play.</p>`;
     $$("#roomList [data-code]").forEach((b) => (b.onclick = () => { closeModal(); goServer(async () => b.dataset.code, false); }));
   } catch { $("roomList").innerHTML = `<p class="note">Can't reach the server right now.</p>`; }
@@ -310,6 +313,25 @@ $("achBtn").onclick = () => {
   }).join("")}</div>`);
 };
 
+$("howBtn").onclick = () => modal(`<h2>❓ How to play</h2><div class="howto">
+  <h3>The idea</h3>
+  <p>Everyone gets the same prompt, like <em>“Name a fruit”</em>. Give a right answer that <b>nobody else</b> thinks of. Wrong guesses are free, so keep trying until one counts.</p>
+  <h3>Points</h3>
+  <div class="howtiers">${TIERS.map((t, i) => `<span class="q${i}">${t.name} <b>${fmt(t.pts)}</b></span>`).join("")}</div>
+  <p>The more obvious the answer, the less it's worth. If others said it too, you split the points. Spelled it a bit wrong? We'll ask <em>“Did you mean…?”</em> and count it.</p>
+  <h3>Modes</h3>
+  ${Object.values(MODES).map((m) => `<div class="howmode"><span>${m.icon}</span><div><b>${m.name}</b><p>${m.how}</p></div></div>`).join("")}
+  <h3>Where to play</h3>
+  <ul class="howwhere">
+    <li><b>▶ Play</b> drops you into a public game, one already going if there is one.</li>
+    <li><b>🧩 Daily</b> is one puzzle a day, the same for everyone.</li>
+    <li><b>🤖 Bots</b> is practice on your own.</li>
+    <li><b>🎉 Party</b> makes a private room. Send friends the code or invite link.</li>
+    <li><b>🔍 Browse</b> lists open rooms you can join.</li>
+  </ul>
+</div>`);
+
+
 /* ---------- chat bubbles over players ---------- */
 
 const bubbles = {};
@@ -348,6 +370,7 @@ function render(v) {
   endsAt = performance.now() + v.left;
   startsAt = v.startsIn ? performance.now() + v.startsIn : 0;
   const phase = v.phase;
+  if (v.game && v.kind !== "daily") saw(v.game.pid);
   music.tune(phase === "play" || phase === "intro" ? "play" : "menu");
   const screen = phase === "lobby" ? "lobby" : phase === "podium" ? "podium" : "game";
   if (!$(screen).classList.contains("on")) show(screen);
@@ -363,7 +386,7 @@ function render(v) {
 
 /* ---------- lobby ---------- */
 
-$("setPack").innerHTML = Object.entries(PACKS).map(([k, p]) => `<option value="${k}">${p.name}: ${p.note}</option>`).join("");
+$("setPack").innerHTML = Object.entries(PACKS).map(([k, p]) => `<option value="${k}">${p.name} (${k === "all" ? PROMPTS.length : PROMPTS.filter((q) => q.pack === k).length} questions)</option>`).join("");
 // one-answer rounds get short timers, many-answer rounds the long ones
 const TIMES = { one: [10, 15, 20], many: [30, 45, 60, 90] };
 function timeOptions(mode) {
@@ -373,6 +396,12 @@ function timeOptions(mode) {
   $("setTime").innerHTML = list.map((t) => `<option value="${t}">${t}s</option>`).join("");
 }
 const sendSettings = () => send({ t: "settings", mode: $("setMode").value, pack: $("setPack").value, rounds: +$("setRounds").value, time: +$("setTime").value, open: $("setOpen").checked });
+// what each room mode is, in words a new player gets at a glance
+const MODES = {
+  one: { icon: "🎯", name: "One Answer", how: "Everyone gets the same prompt and locks in ONE answer. The rarer it is, the more it scores. Same answer as someone? You split the points." },
+  many: { icon: "📝", name: "Many Answers", how: "Type as many answers as you can before time runs out. Every rare one scores, shared ones get split." },
+  twist: { icon: "🌀", name: "Twists", how: "One answer per round, but some rounds change the rules: a letter to start with, a round where you match the crowd, and double points at the end." },
+};
 for (const id of ["setMode", "setPack", "setRounds", "setTime", "setOpen"]) $(id).onchange = sendSettings;
 $("addBot").onclick = () => send({ t: "addbot" });
 $("startBtn").onclick = () => send({ t: "start" });
@@ -405,9 +434,15 @@ function renderLobby() {
     : local ? "Add more bots if you like, then start." : host ? "Share the code or invite link. Start whenever you like, even alone." : "Waiting for the host to start…";
   const s = v.settings;
   const mode = ["many", "twist"].includes(s.mode) ? s.mode : "one"; timeOptions(mode === "many" ? "many" : "one");
+  const M = MODES[mode];
+  $("mcIco").textContent = M.icon; $("mcName").textContent = M.name; $("mcHow").textContent = M.how;
+  $("mcFacts").innerHTML = [PACKS[s.pack]?.name || "", `${s.rounds} rounds`, `${mode !== "many" ? s.oneTime || 15 : s.time}s each`].filter(Boolean).map((f) => `<span>${esc(f)}</span>`).join("");
+  $("modeCard").dataset.mode = mode;
   for (const [id, val] of [["setMode", mode], ["setPack", s.pack], ["setRounds", s.rounds], ["setTime", mode !== "many" ? s.oneTime || 15 : s.time]]) { $(id).value = String(val); $(id).disabled = !host || quick; }
   $("setOpen").checked = v.open; $("setOpen").disabled = !host;
   $("openWrap").hidden = v.kind !== "party";
+  $("setNote").textContent = quick ? "Quick play rooms use these settings." : host ? "" : "Only the host can change these.";
+  $("setNote").hidden = !$("setNote").textContent;
 }
 
 /* ---------- chat ---------- */
