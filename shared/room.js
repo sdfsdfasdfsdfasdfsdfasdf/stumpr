@@ -42,7 +42,7 @@ export function freshState(code, kind, now) {
   return {
     code, kind, // "party" | "quick" | "solo" | "daily"
     open: false, players: [], hostId: null, nextId: 1,
-    settings: { rounds: 5, time: 45, oneTime: 15, pack: "classic", mix: true, mode: "one" },
+    settings: { rounds: 5, time: 45, oneTime: 15, pack: "classic", mix: false, mode: "one" },
     phase: "lobby", game: null, deadline: 0, botAt: 0, startAt: 0, emptyAt: now + T.empty,
     chat: [], chatId: 0, stamp: 0, recent: [],
   };
