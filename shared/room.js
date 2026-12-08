@@ -9,7 +9,9 @@ const QUICK_SIZE = 4;
 const SOLO_BOTS = 3;
 const BOT_NAMES = ["Milo", "Juno", "Pixel", "Ziggy", "Nova", "Bean", "Waffles", "Taco", "Echo", "Rex", "Luna", "Mochi", "Biscuit", "Noodle", "Sprocket", "Kiwi", "Dot", "Banjo"];
 const T = { intro: 3000, hive: 25000, revealBase: 10000, revealEach: 400, revealMax: 24000, quickStart: 10000, quickAgain: 25000, lobbyGrace: 20000, empty: 90000 };
-const MAX_ANSWERS = 40, HIVE_ANSWERS = 3, BONUS = 1000, MAX_TRIES = 12;
+const MAX_ANSWERS = 40, HIVE_ANSWERS = 3, BONUS = 1000, MAX_TRIES = 12, MAX_MISSES = 80;
+// only real answers count: toward the limits and the number on your card; misses are just ignored
+const good = (a) => a.k >= 0 && !a.bad;
 // what each round type means when everyone gets just one answer
 const ONE_NOTES = {
   classic: "One answer each. The rarer it is, the more it scores. Same answer as someone? You split it.",
@@ -243,7 +245,8 @@ export class Room {
     const mine = (g.answers[id] ||= []);
     if (this.one() && this.locked(id)) return "Your answer is locked in.";
     if (this.one() && mine.length >= MAX_TRIES) return "Out of tries!";
-    if (mine.length >= this.limit()) return r.type === "hive" ? "That's your 3 for Hivemind." : "That's plenty!";
+    if (mine.filter(good).length >= this.limit()) return r.type === "hive" ? "That's your 3 for Hivemind." : "That's plenty!";
+    if (mine.length - mine.filter(good).length >= MAX_MISSES) return "That's plenty!";
     const prompt = PROMPT_BY_ID[r.pid];
     const k = find(prompt, t);
     if (k >= 0 ? mine.some((a) => a.k === k) : mine.some((a) => a.k < 0 && key(a.t) === key(t))) return "You already said that.";
@@ -510,7 +513,7 @@ export class Room {
       startsIn: s.startAt ? Math.max(0, s.startAt - now) : 0,
       players: s.players.map((p) => ({
         id: p.id, name: p.name, look: p.look, bot: p.bot, connected: p.connected, left: !!p.left, score: p.score, last: p.last || 0,
-        count: g && s.phase === "play" ? (g.answers[p.id] || []).length : 0,
+        count: g && s.phase === "play" ? (g.answers[p.id] || []).filter(good).length : 0,
         done: g ? (s.phase === "play" ? g.done : s.phase === "reveal" ? g.next : []).includes(p.id) : false,
       })),
       chat: s.chat,

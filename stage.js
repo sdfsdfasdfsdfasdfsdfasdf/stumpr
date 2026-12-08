@@ -29,7 +29,7 @@ export function startStage(box, want) {
   const gen = (box._gen = (box._gen || 0) + 1);
   box.replaceChildren();
   box.dataset.scene = name;
-  if (name !== "stage") { import("./scenes.js?v=2").then((m) => { if (box._gen === gen) m.startScene(box, name, gen); }); return; }
+  if (name !== "stage") { import("./scenes.js?v=3").then((m) => { if (box._gen === gen) m.startScene(box, name, gen); }); return; }
   const cv = document.createElement("canvas");
   box.append(cv);
   const main = cv.getContext("2d");

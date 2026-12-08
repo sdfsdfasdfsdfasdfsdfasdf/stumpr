@@ -117,3 +117,12 @@ select option { background: var(--paper); color: var(--cream); }
 .ach { background: var(--paper2); color: var(--cream); }
 .ach.ok { background: #3d2f22; box-shadow: var(--bevel), 0 0 0 2px #e8b52a !important; }
 .ach small { color: var(--muted); }
+
+/* v40: the open-rooms list when nobody has a room up */
+.noroom { text-align: center; padding: 10px 4px 4px; }
+.noroom > p:first-child { font-family: "Press Start 2P", monospace; font-size: 12px; margin: 0 0 8px; }
+.noroom .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.missed .wrong span { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.missed .wrong .flag { font: inherit; font-size: 16px; color: var(--cream); background: var(--raised); border: 0; box-shadow: 0 0 0 2px var(--edge); padding: 2px 8px; cursor: pointer; }
+.missed .wrong .flag:hover:not(:disabled) { background: var(--edge); }
+.missed .wrong .flag:disabled { color: var(--muted); cursor: default; background: none; box-shadow: none; }

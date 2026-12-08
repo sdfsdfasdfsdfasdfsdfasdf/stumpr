@@ -2,6 +2,8 @@
 // lists open rooms and counts who's playing.
 import { DurableObject } from "cloudflare:workers";
 import { Room, freshState, MAX_PLAYERS } from "../../shared/room.js";
+import { PROMPT_BY_ID } from "../../shared/prompts.js";
+import { find } from "../../shared/match.js";
 
 const ORIGINS = /^https?:\/\/((www\.)?stumpr\.party|localhost(:\d+)?|127\.0\.0\.1(:\d+)?)$/;
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -12,12 +14,21 @@ export default {
     const url = new URL(req.url);
     const origin = req.headers.get("Origin") || "";
     if (url.pathname === "/") return new Response("stumpr server is up");
+    // answers players think should have counted, most-flagged first, for the owner to look over
+    if (url.pathname === "/flags") return Response.json(await env.LOBBY.get(env.LOBBY.idFromName("main")).flags(), { headers: { "Cache-Control": "no-store" } });
     if (!ORIGINS.test(origin)) return new Response("forbidden", { status: 403 });
     const cors = { "Access-Control-Allow-Origin": origin, "Cache-Control": "no-store" };
     const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
     if (url.pathname === "/quick") return Response.json({ code: await lobby.quick() }, { headers: cors });
     if (url.pathname === "/new") return Response.json({ code: newCode(5) }, { headers: cors });
     if (url.pathname === "/rooms") return Response.json(await lobby.list(), { headers: cors });
+    if (url.pathname === "/flag" && req.method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      const pid = String(b.pid || "").slice(0, 40), t = String(b.t || "").replace(/\s+/g, " ").trim().slice(0, 40);
+      // only real questions, and only answers we don't already take
+      if (pid && t && PROMPT_BY_ID[pid] && find(PROMPT_BY_ID[pid], t) < 0) await lobby.flag(pid, t);
+      return Response.json({ ok: true }, { headers: cors });
+    }
     if (url.pathname === "/ws") {
       const code = (url.searchParams.get("room") || "").toUpperCase();
       if (!/^[A-Z]{5,6}$/.test(code)) return new Response("bad room", { status: 400 });
@@ -76,6 +87,22 @@ export class Lobby extends DurableObject {
       .sort((a, b) => b.waiting - a.waiting || b.count - a.count)
       .slice(0, 30);
     return { playing, quick, open };
+  }
+
+  async flag(pid, t) {
+    const all = (await this.ctx.storage.get("flags")) || {};
+    const id = pid + "|" + t.toLowerCase();
+    all[id] = { pid, t, n: (all[id]?.n || 0) + 1, at: Date.now() };
+    // keep it small: past 2000 different flags, the least-flagged oldest ones go
+    const ids = Object.keys(all);
+    if (ids.length > 2000) ids.sort((a, b) => all[a].n - all[b].n || all[a].at - all[b].at).slice(0, ids.length - 2000).forEach((k) => delete all[k]);
+    await this.ctx.storage.put("flags", all);
+  }
+
+  async flags() {
+    const all = (await this.ctx.storage.get("flags")) || {};
+    return Object.values(all).sort((a, b) => b.n - a.n || b.at - a.at)
+      .map((f) => ({ q: PROMPT_BY_ID[f.pid]?.q || f.pid, answer: f.t, times: f.n, pid: f.pid, last: new Date(f.at).toISOString().slice(0, 10) }));
   }
 
   async report(code, info) {

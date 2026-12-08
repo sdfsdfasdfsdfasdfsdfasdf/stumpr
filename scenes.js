@@ -237,8 +237,9 @@ const SCENES = {
       const rx = Math.round(W * 0.28), rw = Math.round(W * 0.44);
       r(rx, floorY + 3, rw, 9, "#5a2e40"); r(rx + 2, floorY + 4, rw - 4, 7, "#6e3a4e");
       for (let i = rx + 4; i < rx + rw - 4; i += 6) r(i, floorY + 7, 3, 1, "#c79a5a");
-      d.wide2 = d.wide();
-      if (d.wide()) {
+      // phones get the same room, just squeezed: the props peek out around the menus
+      d.wide2 = true;
+      {
         // the window, with the night outside
         const wx = Math.round(W * 0.05), wy = Math.round(H * 0.12), ww = Math.max(26, Math.round(W * 0.12)), wh = Math.round(H * 0.32);
         r(wx - 3, wy - 3, ww + 6, wh + 6, "#4a3128"); r(wx, wy, ww, wh, "#141b33");
@@ -249,7 +250,7 @@ const SCENES = {
         r(wx - 5, wy + wh + 3, ww + 10, 3, "#5a3b2c");
         d.win = [wx, wy, ww, wh];
         // a floor lamp next to it
-        const lx = wx + ww + 16;
+        const lx = wx + ww + (d.wide() ? 16 : 8);
         r(lx, wain - 40, 1, floorY - wain + 40, "#1a1210"); r(lx - 4, floorY - 2, 9, 2, "#1a1210");
         for (let k = 0; k < 9; k++) r(lx - 4 - Math.floor(k / 2), wain - 52 + k, 9 + Math.floor(k / 2) * 2, 1, k < 2 ? "#f0d08a" : "#e2b866");
         d.lamp = [lx, wain - 43];
@@ -258,7 +259,7 @@ const SCENES = {
         r(px, floorY - 9, 10, 9, "#8a4a2a"); r(px - 1, floorY - 10, 12, 2, "#a05a34");
         for (let k = 0; k < 7; k++) { r(px + 4 - k, floorY - 12 - k * 2, 3, 2, "#2e5a3a"); r(px + 4 + k, floorY - 13 - k * 2, 3, 2, "#3a6e46"); r(px + 4, floorY - 14 - k * 3, 2, 3, "#2e5a3a"); }
         // a shelf full of board games on the right
-        const sx = W - Math.round(W * 0.15), sw = Math.round(W * 0.12), sy = Math.round(H * 0.22);
+        const sw = Math.max(16, Math.round(W * 0.12)), sx = W - sw - Math.max(3, Math.round(W * 0.03)), sy = Math.round(H * 0.22);
         r(sx - 2, sy - 2, sw + 4, floorY - sy + 2, "#4a3128"); r(sx, sy, sw, floorY - sy - 2, "#24160f");
         const BOX = ["#8a3d6c", "#2f7d62", "#2d5f8f", "#8a6420", "#6a4aa0", "#9a4a3a", "#3a7a8a"];
         for (let y = sy; y < floorY - 6; y += 18) {

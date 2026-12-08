@@ -2,7 +2,8 @@ import { Room, freshState, dailyNumber, LOOKS } from "./shared/room.js";
 import { PACKS, TIERS, PROMPTS } from "./shared/prompts.js";
 import { createMusic } from "./music.js?v=12";
 import { stumpy, COLORS, TOPS } from "./avatar.js?v=9";
-import { startStage, SCENE_NAMES } from "./stage.js?v=6";
+import { startStage, SCENE_NAMES } from "./stage.js?v=7";
+import { createAmbience } from "./ambience.js?v=1";
 import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=8";
 
 const params = new URLSearchParams(location.search);
@@ -48,11 +49,13 @@ for (let i = 0; i < 18; i++) {
   $("sky").append(f);
 }
 
+// rain in the den, a crackling fire at camp: along with the music, on or off together
+const amb = createAmbience(() => actx);
 // the background: the den unless picked from the footer (remembered); a ?bg= link still wins for that visit
 const BG_LABEL = { stage: "Stage", city: "City", camp: "Campfire", den: "Den", sunset: "Sunset" };
 let bg = new URLSearchParams(location.search).get("bg");
 if (!SCENE_NAMES.includes(bg)) bg = SCENE_NAMES.includes(store(localStorage, "stumpr.bg")) ? store(localStorage, "stumpr.bg") : "den";
-function setBg(name) { bg = name; startStage($("set"), bg); $("bg").textContent = "Background: " + BG_LABEL[bg]; }
+function setBg(name) { bg = name; startStage($("set"), bg); amb.scene(bg); $("bg").textContent = "Background: " + BG_LABEL[bg]; }
 $("bg").onclick = () => { setBg(SCENE_NAMES[(SCENE_NAMES.indexOf(bg) + 1) % SCENE_NAMES.length]); store(localStorage, "stumpr.bg", bg); };
 setBg(bg);
 
@@ -123,7 +126,7 @@ function setMusic(m) {
   musicOn = m; store(localStorage, "stumpr.music", m ? "1" : "0");
   $("music").textContent = "Music: " + (m ? "on" : "off");
   $("musicFab").classList.toggle("off", !m);
-  if (m && actx) music.start(); else if (!m) music.stop();
+  if (m && actx) { music.start(); amb.start(); } else if (!m) { music.stop(); amb.stop(); }
 }
 $("music").onclick = $("musicFab").onclick = () => setMusic(!musicOn);
 setMusic(musicOn);
@@ -251,8 +254,9 @@ $("find").onclick = async () => {
   try {
     const { open } = await api("/rooms");
     $("roomList").innerHTML = open.length ? open.map((r) => `<button data-code="${r.code}"><span><b>${esc(r.name || "A room")}'s room</b><small>${(MODES[r.mode] || MODES.one).icon} ${(MODES[r.mode] || MODES.one).name} · ${esc(PACKS[r.pack]?.name || "")} · ${r.waiting ? "waiting to start" : "mid-game, join in"}</small></span><span>${r.count} 👥</span></button>`).join("")
-      : `<p class="note">No open rooms right now. Make one and tick “Open”, or hit Quick Play.</p>`;
+      : `<div class="noroom"><p>No open rooms right now.</p><p class="note">Jump into quick play, or start a room and invite your friends.</p><div class="row"><button class="btn go" data-go="quick" type="button">▶ Quick play</button><button class="btn" data-go="create" type="button">🎉 Make a room</button></div></div>`;
     $$("#roomList [data-code]").forEach((b) => (b.onclick = () => { closeModal(); goServer(async () => b.dataset.code, false); }));
+    $$("#roomList [data-go]").forEach((b) => (b.onclick = () => { closeModal(); $(b.dataset.go).click(); }));
   } catch { $("roomList").innerHTML = `<p class="note">Can't reach the server right now.</p>`; }
 };
 
@@ -575,12 +579,13 @@ function renderPlay() {
   }
   const chip = (a, isNew) => a.ok && a.tier !== null
     ? `<span class="chip ok t${a.tier}${isNew ? " new" : ""}"${a.lucky ? ` title="You typed “${esc(a.t)}”"` : ""}><b>${esc(a.as || a.t)}</b><em>${TIERS[a.tier].name}</em><span class="cp">${fmt(a.pts)}</span></span>`
-    : a.ok ? `<span class="chip ok${isNew ? " new" : ""}">${esc(a.t)}${a.as && a.as.toLowerCase() !== a.t.toLowerCase() ? ` <span class="as">→ ${esc(a.as)}</span>` : ""}</span>`
-    : `<span class="chip no${a.why ? " has-why" : ""}${isNew ? " new" : ""}"><s>${esc(a.t)}</s><small class="why">${esc(a.bad === "letter" ? `doesn't start with ${g.letter}` : a.why || "not on our list")}</small></span>`;
+    : `<span class="chip ok${isNew ? " new" : ""}">${esc(a.t)}${a.as && a.as.toLowerCase() !== a.t.toLowerCase() ? ` <span class="as">→ ${esc(a.as)}</span>` : ""}</span>`;
+  // only answers that counted get a box; a miss just shows the short line under the answer box
+  const goods = g.mine.filter((a) => a.ok);
   $("mine").classList.toggle("quiet", !g.one);
   const shown = $("mine").childElementCount;
-  if (fresh || shown > g.mine.length) $("mine").innerHTML = g.mine.map((a) => chip(a, false)).reverse().join("");
-  else if (g.mine.length > shown) $("mine").insertAdjacentHTML("afterbegin", g.mine.slice(shown).map((a) => chip(a, true)).reverse().join(""));
+  if (fresh || shown > goods.length) $("mine").innerHTML = goods.map((a) => chip(a, false)).reverse().join("");
+  else if (goods.length > shown) $("mine").insertAdjacentHTML("afterbegin", goods.slice(shown).map((a) => chip(a, true)).reverse().join(""));
   const okN = g.mine.filter((a) => a.ok).length;
   fire(g.one || g.type === "hive" ? 0 : streakOf(g.mine), fresh);
   if (g.one) {
@@ -596,7 +601,7 @@ function renderPlay() {
     setList($("playPlayers"), v.players.filter((p) => !p.left).map((p) => whoCard(p, { mood: p.done ? "happy" : "think", bubble: `<span class="bubble ${p.done ? "done" : ""}">${p.done ? "✓" : "…"}</span>` })));
     return;
   }
-  $("mineCount").textContent = g.type === "hive" ? `${g.mine.length}/3 answers` : `${okN} answer${okN === 1 ? "" : "s"}${g.mine.length > okN ? ` · ${g.mine.length - okN} missed` : ""}`;
+  $("mineCount").textContent = g.type === "hive" ? `${okN}/3 answers` : `${okN} answer${okN === 1 ? "" : "s"}`;
   const pot = g.mine.reduce((n, a) => n + (a.pts || 0), 0);
   $("potential").textContent = !pot ? "" : g.daily ? `${fmt(pot)} pts this round` : `up to ${fmt(pot)} pts if nobody shares`;
   const done = P(v.you)?.done;
@@ -688,10 +693,15 @@ function renderReveal() {
       <div class="gt">${esc(gr.text)}</div><div class="faces">${faces}</div>
       <div class="gm"><span class="split">${split}</span><span class="pts">+${fmt(gr.each)}</span></div></div>`;
   }).join("") : best.length ? "" : `<div class="card">${daily ? "None this round. Tomorrow's yours! 🌚" : "Nobody got a single one! 🌚"}</div>`;
-  const mineWrong = r.wrong.filter((w) => w.pid === v.you);
+  // your misses that we had no reason to reject: you can tell us they should have counted (a few at most, so spam doesn't flood it)
+  const flaggable = g.pid ? r.wrong.filter((w) => w.pid === v.you && w.why === "unknown" && !w.note).slice(-5) : [];
   $("missed").innerHTML = `<h3>${hive ? "The crowd-pleasers you could have said" : daily ? "Ones you missed" : "Deep cuts nobody found"}</h3><div class="chips">${
     (hive ? r.obvious.map((t) => `<span class="t1">${esc(t)}</span>`) : r.missed.map((m) => `<span class="t${m.tier}">${esc(m.text)}</span>`)).join("")}</div>${
-    mineWrong.length ? `<div class="wrong"><b>Not counted</b>${mineWrong.map((w) => `<span><s>${esc(w.t)}</s> ${w.why === "letter" ? `doesn't start with ${g.letter}` : w.note ? esc(w.note) : "not on our list"}</span>`).join("")}</div>` : ""}`;
+    flaggable.length ? `<div class="wrong"><b>Should one of these count?</b>${flaggable.map((w) => `<span><s>${esc(w.t)}</s> <button class="flag" type="button" data-t="${esc(w.t)}">👍 It should count</button></span>`).join("")}</div>` : ""}`;
+  $$("#missed .flag").forEach((b) => (b.onclick = () => {
+    fetch(API + "/flag", { method: "POST", body: JSON.stringify({ pid: g.pid, t: b.dataset.t }) }).catch(() => {});
+    b.disabled = true; b.textContent = "Thanks, we'll look at it";
+  }));
   // sounds as the tiles land, and a cheer for your best one
   // a drum roll before each podium spot lands, and a fanfare for the winner
   best.forEach((gr, i) => {
@@ -866,7 +876,7 @@ requestAnimationFrame(frame);
 
 /* ---------- start-up ---------- */
 
-for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); if (musicOn) music.start(); } catch {} }, { once: true, capture: true });
+for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); if (musicOn) { music.start(); amb.start(); } } catch {} }, { once: true, capture: true });
 
 const joinCode = (params.get("r") || "").toUpperCase();
 if (/^[A-Z]{5,6}$/.test(joinCode)) {
