@@ -103,17 +103,17 @@ export function startStage(box) {
   }
 
   // where a spotlight's beam points: each one sways slowly on its own
-  const TINT = [C.lens, "#ffc2e2", C.lens, "#bfe6ff"];
-  const aim = (n, t) => (W / 2 - spots[n]) * 0.25 + Math.sin(t / 2900 + n * 1.9) * W * 0.07;
+  const TINT = ["#ffe2a8", C.lens, "#ffd9b0", C.lens];
+  const aim = (n, t) => (W / 2 - spots[n]) * 0.25 + Math.sin(t / 6500 + n * 1.9) * W * 0.05;
 
   function paint(now) {
-    tick = Math.floor(now / 350);
+    tick = Math.floor(now / 900);
     x.drawImage(back, 0, 0);
 
     // neon signs on the wall
     if (wide) {
-      neon(NEON_Q, cw + 8, 30, C.pink, still || tick % 23 !== 0);
-      neon(NEON_EX, W - cw - 16, 30, C.blue, still || tick % 31 !== 5);
+      neon(NEON_Q, cw + 8, 30, C.pink, true);
+      neon(NEON_EX, W - cw - 16, 30, C.blue, true);
     }
 
     // spotlight beams sweeping over the wall, behind the curtains
@@ -128,7 +128,7 @@ export function startStage(box) {
 
     // dust in the light: only the specks inside a beam show up
     if (!still) for (const m of motes) {
-      m.y -= m.s; m.x += Math.sin(now / 1700 + m.p) * 0.03;
+      m.y -= m.s * 0.6; m.x += Math.sin(now / 1700 + m.p) * 0.03;
       if (m.y < 20) { m.y = floorY - 2; m.x = Math.random() * W; }
       const f = (m.y - 18) / (floorY - 18);
       const lit = spots.some((sx, n) => Math.abs(m.x - (sx + leans[n] * f)) < 2 + 18 * f);
@@ -147,7 +147,7 @@ export function startStage(box) {
 
     // marquee bulbs chasing along the lip of the stage
     for (let i = 2, n = 0; i < W; i += 6, n++) {
-      const lit = still ? n % 2 === 0 : (n + tick) % 3 !== 0;
+      const lit = still ? true : (n + tick) % 2 === 0 || n % 4 === 0;
       r(i, floorY + 1, 2, 1, lit ? C.bulbOn : C.bulbOff);
       if (lit) r(i - 1, floorY, 4, 3, C.bulbOn, 0.18);
     }

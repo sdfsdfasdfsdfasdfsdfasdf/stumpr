@@ -1,0 +1,119 @@
+/* Chill layer: a calmer, laid-back look over pixel.css.
+   Dark plum panels with thin borders and a soft bevel instead of bright cream cards with big drop shadows,
+   a softer pixel font for reading, warm cream text, no scanlines, slower and gentler motion. */
+:root {
+  --ink: #0e0a14;
+  --cream: #f3e8d2; --muted: #b4a6c9;
+  --paper: #261c36; --paper2: #1e162b; --raised: #31254a; --deep: #140e1c; --edge: #45345c;
+  --ring: 0 0 0 2px var(--ink);
+  --drop: 0 4px 0 rgba(5, 2, 10, .55);
+  --bevel: inset 0 3px 0 #3a2d55, inset 0 -3px 0 #191226;
+  --shadow: var(--ring), var(--drop);
+}
+body { font-family: "Jersey 15", "Pixelify Sans", monospace; font-weight: 400; font-size: 21px; color: var(--cream); background: #150f1f; }
+body::before { display: none !important; }
+.note, .btn small, .tagline, .nm { font-family: "Jersey 15", "Pixelify Sans", monospace; }
+.note { font-size: 19px; color: var(--muted); }
+h2, h3 { color: var(--cream); }
+
+/* panels */
+.card, .panel, .modal-card, .award, .itag, .daily-sum, .roomlist button {
+  background: var(--paper) !important; color: var(--cream); box-shadow: var(--bevel), var(--ring), var(--drop) !important;
+}
+.card h2, .panel h2, .modal-card h2 { color: var(--cream); }
+.modal { background: rgba(8, 4, 14, .72); }
+.x { color: var(--cream); }
+
+/* inputs: sunk into the panel */
+input, select {
+  background: var(--deep) !important; color: var(--cream) !important; font-family: "Jersey 15", "Pixelify Sans", monospace;
+  box-shadow: inset 0 3px 0 #07040b, 0 0 0 2px var(--ink), 0 0 0 4px var(--edge) !important;
+}
+input::placeholder { color: #6f6288; }
+input:focus, select:focus { box-shadow: inset 0 3px 0 #07040b, 0 0 0 2px var(--ink), 0 0 0 4px #9b6bff !important; }
+select option { background: var(--paper); color: var(--cream); }
+.namebar label { background: var(--raised); color: #ffd23f; box-shadow: 0 0 0 2px var(--ink); }
+
+/* buttons: flat colour, a thin dark edge and a soft bevel; they sink a little when pressed */
+.btn, .mode, .btn.small {
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .28), inset 0 3px 0 rgba(255, 255, 255, .16), 0 0 0 2px var(--ink), 0 3px 0 rgba(5, 2, 10, .55) !important;
+}
+.btn:active, .mode:active { transform: translateY(2px); box-shadow: inset 0 3px 0 rgba(0, 0, 0, .25), 0 0 0 2px var(--ink) !important; }
+.btn.go, .btn.playbtn { --c: #ffd43b; }
+.btn.daily { --c: #4fd39a; }
+.btn.ghost, .card .btn.ghost { --c: var(--raised); color: var(--cream); }
+.btn.playbtn .pl { text-shadow: 2px 2px 0 #fff6; }
+.btn.playbtn:hover .pl { animation: none; }
+.mode { --c: var(--raised); color: var(--cream); }
+.mode:hover { translate: 0 -1px; }
+.modes .mode:nth-child(1) { --c: #2f7d62; } .modes .mode:nth-child(2) { --c: #2d5f8f; }
+.modes .mode:nth-child(3) { --c: #8a3d6c; } .modes .mode:nth-child(4) { --c: #8a6420; }
+.mode small, .mode span { color: var(--cream); }
+
+/* the logo: every letter white on its tile, and the tiles bob slowly */
+.title span { color: #fff !important; text-shadow: 3px 3px 0 var(--ink) !important; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .25), inset 0 4px 0 rgba(255, 255, 255, .18), 0 0 0 3px var(--ink), 0 4px 0 rgba(5, 2, 10, .55) !important; }
+.title span:nth-child(3) { --c: #e8b52a; }
+.title span, .title i { animation-duration: 3.2s !important; }
+.tag2 { color: var(--cream); text-shadow: 2px 2px 0 var(--ink); }
+.live2 { background: rgba(14, 10, 20, .6); box-shadow: 0 0 0 2px #2f7d62; color: #bfeedd; }
+.live2 i { animation-duration: 2.4s; }
+
+/* players */
+.who, #lobbyPlayers .who { background: var(--raised) !important; color: var(--cream); box-shadow: var(--bevel), var(--ring) !important; }
+.who.me, #lobbyPlayers .who.me { background: #3d2f22 !important; box-shadow: var(--bevel), 0 0 0 2px #e8b52a !important; }
+.who .nm { color: var(--cream); }
+.who .tagline { color: var(--muted); }
+.who.empty, #lobbyPlayers .who.empty { background: transparent !important; outline-color: var(--edge); color: var(--muted); box-shadow: none !important; }
+.who .kick { background: var(--deep); color: var(--cream); }
+
+/* chips, lists and score rows */
+.chip { background: var(--raised); color: var(--cream); }
+.scores li { color: var(--cream); }
+.scores li.me { background: #3d2f22 !important; }
+.missed .wrong, .group .pts, .group, .group .gt { color: var(--cream) !important; }
+.group { background: var(--paper) !important; }
+#podium .best li b { color: var(--cream); }
+.roomlist button { color: var(--cream); }
+.ex { color: var(--ink); }
+.rs { background: var(--paper2); color: var(--cream); }
+.rs.done { background: var(--raised); }
+.toast { background: var(--paper); color: #ffd23f; box-shadow: var(--bevel), 0 0 0 2px var(--ink), 0 4px 0 rgba(5, 2, 10, .55); }
+
+/* gentler motion everywhere: hops and blinks take their time */
+.logo .stumpy, .who .stumpy { animation-duration: 2.4s !important; }
+.live i, .live2 i { animation-duration: 2.4s !important; }
+
+/* the stage, dimmed and warmed: a show after hours */
+#set canvas { filter: saturate(.72) brightness(.78) sepia(.12); }
+#set::after { background: radial-gradient(ellipse 80% 75% at 50% 45%, transparent 50%, rgba(6, 2, 12, .55) 100%); }
+.join2 .btn, .join .btn { --c: var(--raised); color: var(--cream); }
+.title span:nth-child(1) { --c: #e8508f; } .title span:nth-child(2) { --c: #ee8a2e; }
+.title span:nth-child(4) { --c: #34b87c; } .title span:nth-child(5) { --c: #3a90dc; } .title span:nth-child(6) { --c: #8a57e2; }
+
+/* every plain button is a quiet raised plum; the coloured ones keep their colour with dark text */
+.btn { --c: var(--raised); color: var(--cream); }
+.btn.go, .btn.playbtn, .btn.daily { color: var(--ink); }
+#lobby .modecard { background: var(--paper) !important; color: var(--cream) !important; box-shadow: var(--bevel), var(--ring), var(--drop) !important; }
+.modecard p { font: 19px/1.25 "Jersey 15", "Pixelify Sans", sans-serif; color: var(--muted); }
+.modecard small { color: var(--muted); opacity: 1; }
+.modecard .mc-facts span { background: var(--deep); color: var(--cream); box-shadow: 0 0 0 2px var(--edge); }
+
+/* results and final cards: cream text on the dark panels */
+.pcard, .ecard { color: var(--cream); background: var(--paper) !important; }
+.pcol.mine .pcard { box-shadow: 0 0 0 3px #e8b52a, 0 0 0 5px var(--ink) !important; }
+.ecard span { color: var(--muted); }
+.pcard .pp { color: var(--muted); }
+
+/* the big framed headers: a soft plum frame instead of hot pink */
+#game .prompt, .intro-q, #revealView .reveal-head, #podium .end-head, #revealView .reveal-foot, #podium .podium-foot, .intro-type {
+  background: var(--deep) !important;
+  box-shadow: inset 0 3px 0 #2a1f3d, 0 0 0 2px var(--ink), 0 0 0 5px var(--edge), var(--drop) !important;
+}
+#game .prompt { outline-color: #e8b52a66; }
+#game .prompt-q, #revealView .rq, #podium .rq { text-shadow: 3px 3px 0 #8a3d6c, 5px 5px 0 #000; }
+.itag.one { box-shadow: var(--bevel), 0 0 0 2px var(--ink), 0 0 0 4px #8a3d6c !important; }
+.intro-round b { background: #8a3d6c; }
+#podium .best li { background: var(--raised) !important; color: var(--cream); }
+.ach { background: var(--paper2); color: var(--cream); }
+.ach.ok { background: #3d2f22; box-shadow: var(--bevel), 0 0 0 2px #e8b52a !important; }
+.ach small { color: var(--muted); }
