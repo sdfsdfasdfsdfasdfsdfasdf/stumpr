@@ -19,8 +19,15 @@ const QS = ["XXX", "..X", ".X.", "...", ".X."];
 const NEON_Q = [".XXXXX.", "XX...XX", "X.....X", ".....XX", "....XX.", "...XX..", "...X...", "...X...", ".......", "...X...", "...X..."];
 const NEON_EX = ["XX", "XX", "XX", "XX", "XX", "XX", "XX", "..", "XX", "XX", ".."];
 
+// other backdrops live in scenes.js; ?bg=city (or camp, den, sunset) picks one, the stage is the default
+export const SCENE_NAMES = ["stage", "city", "camp", "den", "sunset"];
+
 export function startStage(box) {
   if (!box) return;
+  const want = new URLSearchParams(location.search).get("bg");
+  const name = SCENE_NAMES.includes(want) ? want : "stage";
+  box.dataset.scene = name;
+  if (name !== "stage") { import("./scenes.js?v=1").then((m) => m.startScene(box, name)); return; }
   const cv = document.createElement("canvas");
   box.append(cv);
   const main = cv.getContext("2d");

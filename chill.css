@@ -84,7 +84,7 @@ select option { background: var(--paper); color: var(--cream); }
 .live i, .live2 i { animation-duration: 2.4s !important; }
 
 /* the stage, dimmed and warmed: a show after hours */
-#set canvas { filter: saturate(.72) brightness(.78) sepia(.12); }
+#set[data-scene="stage"] canvas { filter: saturate(.72) brightness(.78) sepia(.12); }
 #set::after { background: radial-gradient(ellipse 80% 75% at 50% 45%, transparent 50%, rgba(6, 2, 12, .55) 100%); }
 .join2 .btn, .join .btn { --c: var(--raised); color: var(--cream); }
 .title span:nth-child(1) { --c: #e8508f; } .title span:nth-child(2) { --c: #ee8a2e; }
