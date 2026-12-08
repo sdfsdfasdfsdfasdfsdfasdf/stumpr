@@ -23,23 +23,33 @@ export function startStage(box) {
   if (!box) return;
   const cv = document.createElement("canvas");
   box.append(cv);
-  const x = cv.getContext("2d");
-  let W = 0, H = 0, tick = 0;
+  const main = cv.getContext("2d");
+  let x = main;
+  let W = 0, H = 0, tick = 0, floorY = 0, cw = 0, wide = false, spots = [];
+  // the parts that never move are drawn once into two layers: the wall behind the lights, the set in front
+  const back = document.createElement("canvas"), front = document.createElement("canvas");
+  // dust floating through the spotlight beams
+  let motes = [];
 
   const r = (a, b, w, h, col, alpha = 1) => { x.globalAlpha = alpha; x.fillStyle = col; x.fillRect(a, b, w, h); x.globalAlpha = 1; };
   const glyph = (rows, ox, oy, col, alpha = 1) => rows.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === "X") r(ox + i, oy + j, 1, 1, col, alpha); }));
 
   function size() {
     W = Math.ceil(innerWidth / P); H = Math.ceil(innerHeight / P);
-    cv.width = W; cv.height = H;
+    for (const c of [cv, back, front]) { c.width = W; c.height = H; }
     cv.style.width = W * P + "px"; cv.style.height = H * P + "px";
-    draw();
+    floorY = H - 16;
+    wide = W >= 200; // room for props beside the menus
+    cw = Math.max(10, Math.min(34, Math.round(W * 0.09)));
+    spots = [0.2, 0.4, 0.6, 0.8].map((f) => Math.round(W * f));
+    motes = Array.from({ length: Math.round(W / 6) }, () => ({ x: Math.random() * W, y: 20 + Math.random() * (floorY - 20), s: 0.02 + Math.random() * 0.05, p: Math.random() * 6.28 }));
+    x = back.getContext("2d"); drawBack();
+    x = front.getContext("2d"); x.clearRect(0, 0, W, H); drawFront();
+    x = main;
+    paint(performance.now());
   }
 
-  function draw() {
-    const floorY = H - 16;
-    const wide = W >= 200; // room for props beside the menus
-
+  function drawBack() {
     // back wall: banded purple with a little dithering where the bands meet
     const bands = 7;
     for (let b = 0; b < bands; b++) {
@@ -53,38 +63,16 @@ export function startStage(box) {
     for (let i = 24; i < W; i += 48) { r(i, 14, 1, floorY - 14, C.ink, 0.35); r(i + 1, 14, 1, floorY - 14, C.paper, 0.05); }
     // "?" wallpaper
     for (let j = 18, row = 0; j < floorY - 6; j += 14, row++) for (let i = (row % 2) * 8 + 4; i < W; i += 16) glyph(QS, i, j, C.paper, 0.06);
+    r(0, floorY, W, H - floorY, C.floorB);
+  }
 
-    const cw = Math.max(10, Math.min(34, Math.round(W * 0.09)));
-
-    // neon signs on the wall
-    if (wide) {
-      const on = still || tick % 23 !== 0;
-      neon(NEON_Q, cw + 8, 30, C.pink, on);
-      neon(NEON_EX, W - cw - 16, 30, C.blue, tick % 31 !== 5 || still);
-    }
-
-    // spotlight beams and pools (behind the curtains' fringe, over the wall)
-    const spots = [0.2, 0.4, 0.6, 0.8].map((f) => Math.round(W * f));
-    spots.forEach((sx, n) => {
-      const lean = (W / 2 - sx) * 0.25;
-      x.globalAlpha = 0.07; x.fillStyle = C.lens;
-      x.beginPath(); x.moveTo(sx - 2, 22); x.lineTo(sx + 2, 22); x.lineTo(sx + lean + 20, floorY + 2); x.lineTo(sx + lean - 20, floorY + 2); x.closePath(); x.fill();
-      x.globalAlpha = 1;
-      r(Math.round(sx + lean - 16), floorY, 32, 2, C.lens, 0.12);
-      r(Math.round(sx + lean - 10), floorY + 2, 20, 1, C.lens, 0.08);
-    });
-
+  function drawFront() {
     // props standing on the stage
-    if (wide) { podium(cw + 8, floorY); camera(W - cw - 30, floorY); }
+    if (wide) { podium(cw + 8, floorY); camera(W - cw - 30, floorY, false); }
 
-    // stage floor: checkerboard boards, a pink lip and chasing marquee bulbs
+    // stage floor: checkerboard boards and a pink lip
     for (let j = floorY + 3; j < H; j += 4) for (let i = 0; i < W; i += 4) r(i, j, 4, 4, ((i + j) / 4) % 2 ? C.floorA : C.floorB);
     r(0, floorY, W, 3, C.lip); r(0, floorY + 2, W, 1, "#c02a6a");
-    for (let i = 2, n = 0; i < W; i += 6, n++) {
-      const lit = still ? n % 2 === 0 : (n + tick) % 3 !== 0;
-      r(i, floorY + 1, 2, 1, lit ? C.bulbOn : C.bulbOff);
-      if (lit) r(i - 1, floorY, 4, 3, C.bulbOn, 0.18);
-    }
 
     // curtains, tied back at the sides
     curtain(0, cw, floorY, false);
@@ -111,9 +99,63 @@ export function startStage(box) {
       r(sx, 5, 1, 4, C.ink);
       r(sx - 3, 9, 7, 8, C.ink); r(sx - 2, 10, 5, 6, C.can); r(sx - 2, 10, 1, 6, C.canHi);
       r(sx - 2, 16, 5, 2, C.ink); r(sx - 1, 16, 3, 2, C.lens);
-      r(sx - 4, 15, 9, 6, C.lens, 0.08);
     });
   }
+
+  // where a spotlight's beam points: each one sways slowly on its own
+  const TINT = [C.lens, "#ffc2e2", C.lens, "#bfe6ff"];
+  const aim = (n, t) => (W / 2 - spots[n]) * 0.25 + Math.sin(t / 2900 + n * 1.9) * W * 0.07;
+
+  function paint(now) {
+    tick = Math.floor(now / 350);
+    x.drawImage(back, 0, 0);
+
+    // neon signs on the wall
+    if (wide) {
+      neon(NEON_Q, cw + 8, 30, C.pink, still || tick % 23 !== 0);
+      neon(NEON_EX, W - cw - 16, 30, C.blue, still || tick % 31 !== 5);
+    }
+
+    // spotlight beams sweeping over the wall, behind the curtains
+    const t = still ? 0 : now;
+    const leans = spots.map((_, n) => aim(n, t));
+    spots.forEach((sx, n) => {
+      const lean = leans[n];
+      x.globalAlpha = 0.075; x.fillStyle = TINT[n];
+      x.beginPath(); x.moveTo(sx - 2, 18); x.lineTo(sx + 2, 18); x.lineTo(sx + lean + 20, floorY + 2); x.lineTo(sx + lean - 20, floorY + 2); x.closePath(); x.fill();
+      x.globalAlpha = 1;
+    });
+
+    // dust in the light: only the specks inside a beam show up
+    if (!still) for (const m of motes) {
+      m.y -= m.s; m.x += Math.sin(now / 1700 + m.p) * 0.03;
+      if (m.y < 20) { m.y = floorY - 2; m.x = Math.random() * W; }
+      const f = (m.y - 18) / (floorY - 18);
+      const lit = spots.some((sx, n) => Math.abs(m.x - (sx + leans[n] * f)) < 2 + 18 * f);
+      if (lit) r(Math.round(m.x), Math.round(m.y), 1, 1, "#fff6c8", 0.35 + 0.3 * Math.sin(now / 400 + m.p));
+    }
+
+    x.drawImage(front, 0, 0);
+
+    // pools of light on the floor boards, following the beams
+    spots.forEach((sx, n) => {
+      const cx = Math.round(sx + leans[n]);
+      r(cx - 18, floorY + 3, 36, 2, TINT[n], 0.13);
+      r(cx - 13, floorY + 5, 26, 2, TINT[n], 0.09);
+      r(cx - 7, floorY + 7, 14, 1, TINT[n], 0.06);
+    });
+
+    // marquee bulbs chasing along the lip of the stage
+    for (let i = 2, n = 0; i < W; i += 6, n++) {
+      const lit = still ? n % 2 === 0 : (n + tick) % 3 !== 0;
+      r(i, floorY + 1, 2, 1, lit ? C.bulbOn : C.bulbOff);
+      if (lit) r(i - 1, floorY, 4, 3, C.bulbOn, 0.18);
+    }
+    if (wide) camera(W - cw - 30, floorY, true);
+    // the lamps glow
+    spots.forEach((sx) => r(sx - 4, 15, 9, 6, C.lens, 0.08));
+  }
+
 
   function neon(small, ox, oy, col, on) {
     const rows = small.flatMap((row) => { const d = row.replace(/./g, (c) => c + c); return [d, d]; });
@@ -160,8 +202,15 @@ export function startStage(box) {
     r(bx + 1, y - 6, 6, 4, C.ink); r(bx + 2, y - 6, 4, 4, C.red); r(bx + 2, y - 6, 2, 1, "#ff9a9a");
   }
 
-  function camera(ox, floorY) {
+  function camera(ox, floorY, light) {
     const y = floorY - 34;
+    if (light) {
+      // on-air tally light
+      const live = still || tick % 4 < 2;
+      r(ox + 18, y + 6, 3, 2, live ? C.red : "#5a1a1a");
+      if (live) r(ox + 16, y + 4, 7, 6, C.red, 0.18);
+      return;
+    }
     // tripod
     for (let k = 0; k < 18; k++) { r(ox + 10 - Math.round(k * 0.45), y + 16 + k, 1, 1, C.truss); r(ox + 12 + Math.round(k * 0.45), y + 16 + k, 1, 1, C.truss); r(ox + 11, y + 16 + k, 1, 1, C.trussLo); }
     // body, pointed at the stage
@@ -169,17 +218,15 @@ export function startStage(box) {
     r(ox - 5, y + 6, 8, 8, C.ink); r(ox - 4, y + 7, 6, 6, "#1a1530"); r(ox - 3, y + 8, 2, 2, C.blue);
     // reels on top
     r(ox + 5, y - 3, 6, 6, C.ink); r(ox + 6, y - 2, 4, 4, "#5a5276"); r(ox + 13, y - 3, 6, 6, C.ink); r(ox + 14, y - 2, 4, 4, "#5a5276");
-    // on-air tally light
-    const live = still || tick % 4 < 2;
-    r(ox + 18, y + 6, 3, 2, live ? C.red : "#5a1a1a");
-    if (live) r(ox + 16, y + 4, 7, 6, C.red, 0.18);
   }
 
   size();
   addEventListener("resize", size);
-  if (!still) setInterval(() => { if (!document.hidden) { tick++; draw(); } }, 350);
+  // about 12 frames a second: the beams sway smoothly, and it all stops when the tab is hidden
+  let last = 0;
+  const loop = (now) => { requestAnimationFrame(loop); if (now - last < 80) return; last = now; paint(now); };
+  if (!still) requestAnimationFrame(loop);
 }
-
 function mix(a, b, t) {
   const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
   const ch = (s) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);

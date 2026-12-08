@@ -112,7 +112,7 @@ export const TIERS = [
 ];
 
 // the hand-picked list ("core") comes first; extra answers from extra.js and topics from topics2.js follow
-const norm = (s) => { const k = s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]/g, ""); return k.length > 3 && k.endsWith("s") && !/(ss|us|is)$/.test(k) ? k.slice(0, -1) : k; };
+const norm = (s) => { const k = s.toLowerCase().replace(/^the /, "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]/g, ""); return k.length > 3 && k.endsWith("s") && !/(ss|us|is)$/.test(k) ? k.slice(0, -1) : k; };
 const parse = (list, seen, out) => {
   for (const part of (list || "").split(";")) {
     if (part.trim().endsWith("?")) continue; // entries marked "?" were unsure: left out
@@ -133,6 +133,77 @@ export const PROMPTS = [...RAW, ...MORE, ...CLASSIC2, ...CLASSIC3, ...MORE_FOOD,
 });
 
 export const PROMPT_BY_ID = Object.fromEntries(PROMPTS.map((p) => [p.id, p]));
+
+// Big questions also take every answer from the smaller questions that sit inside them, so
+// "Name an animal" counts any bird, shark, rodent or beetle. Borrowed answers go at the end of
+// the list (the deep cuts), and a question borrows from its own family first, all the way down.
+const FAMILY = {
+  animal: ["mammal", "bird", "fish", "fishtype", "insect", "breed2", "planet2", "shark", "whaledolphin", "primate", "bigcat", "beartype", "snake", "spider", "butterfly", "rodent", "marsupial", "raptor", "flightless", "colorbird", "seabird", "hoofed", "horned", "farm", "africaanimal", "ausanimal", "arcticanimal", "jungleanimal", "desertanimal", "oceananimal", "namericaanimal", "samericaanimal", "asiaanimal", "nocturnal", "hibernate", "endangered", "venomous", "herbivore", "predator", "swimmer", "climber", "jumper", "fast", "slow", "blackwhite", "spotted", "lavesegg", "flyer", "fourletter", "stinger"],
+  mammal: ["primate", "bigcat", "beartype", "rodent", "marsupial", "whaledolphin", "hoofed"],
+  bird: ["raptor", "flightless", "colorbird", "seabird"],
+  fish: ["shark", "whaledolphin"],
+  fishtype: ["shark"],
+  breed2: ["snake"],
+  insect: ["butterfly", "stinger", "spider"],
+  planet: ["cosmos", "star", "moon", "spacecraft"],
+  body: ["organ", "bone", "eyepart"],
+  sport: ["olympicsport"],
+  holiday: ["holidayworld"],
+  movie: ["disneymovie", "pixar"],
+  cartoon: ["simpsons", "spongebob", "toystorychar", "princess", "villain"],
+  shape: ["solid"],
+  sea: ["lake"],
+  uscity: ["california", "texas", "florida", "nystate", "statecap"],
+  worldcity: ["eurocapital", "asiacapital", "eurocity", "asiacity", "latincity", "africacity", "africacapital", "samcapital", "canadacity", "australiacity", "ukcity", "germancity", "italycity", "francecity", "spaincity", "japancity", "indiacity", "brazilcity"],
+  asiacity: ["asiacapital", "japancity", "indiacity"],
+  africacity: ["africacapital"],
+  island: ["caribbean", "greekisland", "medisland", "usisland"],
+  videogame: ["nintendogame"],
+  invention: ["oldinvention"],
+  algorithm: ["sortalgo"],
+  os: ["linuxdistro"],
+  website: ["website2", "social", "searchengine", "streaming", "cloudstore"],
+  app: ["social", "messaging", "streaming"],
+  drink: ["soda", "cocktail", "coffee", "alcohol"],
+  alcohol: ["cocktail"],
+  dessert: ["cookie"],
+  scientist: ["womanscientist"],
+  historic: ["president", "ukpm", "firstlady", "foundingfather", "civilrights", "general", "explorer", "monarch", "romanemp", "egyptpharaoh", "ww2figure", "inventor", "philosopher", "womanhistory", "nativeleader", "composer", "vp"],
+  monarch: ["romanemp", "egyptpharaoh"],
+  job: ["techjob"],
+  clothing: ["clothingworld"],
+  insea: ["landmark2", "wonder", "castle"],
+  fearful: ["phobia"],
+  condiment: ["dip"],
+  redthing: ["redfood"],
+  green: ["greenfood"],
+  yellowthing: ["yellowfood"],
+  whitething: ["whitefood"],
+  meat: ["sausage"],
+  athlete: ["bballplayer", "soccerplayer", "tennisplayer"],
+};
+// make-believe ones that sit in the smaller lists as jokes ("Paddington" is a kind of bear) stay there
+const PRETEND = new Set(["Teddy bear", "Gummy bear", "Care Bear", "Winnie the Pooh", "Paddington", "Baloo", "Yogi Bear", "Smokey Bear", "Fozzie", "Fozzie Bear", "Ted", "Lotso", "Rupert Bear", "Rafiki", "Unicorn", "Devil", "Tigger", "Bugs Bunny", "Kermit", "Peter Rabbit", "Roo", "Charlotte", "Aragog", "Shelob", "Itsy bitsy spider", "Nagini", "Kaa", "Sir Hiss", "Oreo cow", "Big Bang (remnant)"].map(norm));
+{
+  const grown = new Set();
+  const grow = (id) => {
+    if (grown.has(id)) return;
+    grown.add(id);
+    const p = PROMPT_BY_ID[id];
+    if (!p) return;
+    const seen = new Set(p.answers.flatMap((forms) => forms.map(norm)));
+    for (const kid of FAMILY[id] || []) {
+      grow(kid);
+      const k = PROMPT_BY_ID[kid];
+      if (!k) continue;
+      // notes in brackets ("Shark (some)") belong to the smaller question only
+      const list = k.answers.filter((forms) => id === "cartoon" || !PRETEND.has(norm(forms[0])))
+        .map((forms) => forms.map((f) => f.replace(/\s*\([^)]*\)/g, "").trim()).filter(Boolean).join("|"));
+      parse(list.join(";"), seen, p.answers);
+    }
+  };
+  Object.keys(FAMILY).forEach(grow);
+}
 
 // How rare an answer is, from where it sits. The hand-picked core runs Common to Rare;
 // answers past the core (the deep cuts) are Rare, then Stumper.

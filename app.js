@@ -2,7 +2,7 @@ import { Room, freshState, dailyNumber, LOOKS } from "./shared/room.js";
 import { PACKS, TIERS, PROMPTS } from "./shared/prompts.js";
 import { createMusic } from "./music.js?v=12";
 import { stumpy, COLORS, TOPS } from "./avatar.js?v=9";
-import { startStage } from "./stage.js?v=2";
+import { startStage } from "./stage.js?v=3";
 import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=8";
 
 const params = new URLSearchParams(location.search);
@@ -346,8 +346,36 @@ setInterval(() => $$(".say").forEach((el) => { if (+el.dataset.until < Date.now(
 
 /* ---------- screens ---------- */
 
+// changing screens: a quick pixel wipe across the stage, swapping the screen under it
 function show(id) {
+  const from = $$(".screen").find((s) => s.classList.contains("on"));
   for (const s of $$(".screen")) s.classList.toggle("on", s.id === id);
+  if (!from || from.id === id) return;
+  scrollTo(0, 0);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const w = $("wipe");
+  w.classList.remove("go"); void w.offsetWidth; w.classList.add("go");
+}
+
+// only touch the page when something really changed, so running animations don't restart
+function setHTML(el, html) {
+  if (el._h === html) return;
+  el._h = html; el.innerHTML = html;
+}
+// a row of cards: only the cards that changed get swapped, the rest keep bobbing along
+function setList(el, items) {
+  const kids = [...el.children];
+  items.forEach((html, i) => {
+    const k = kids[i];
+    if (k && k._h === html) return;
+    const t = document.createElement("template");
+    t.innerHTML = html.trim();
+    const n = t.content.firstElementChild;
+    if (!n) return;
+    n._h = html;
+    if (k) k.replaceWith(n); else el.append(n);
+  });
+  for (const k of kids.slice(items.length)) k.remove();
 }
 
 function goHome() {
@@ -425,7 +453,7 @@ function renderLobby() {
   $("copyLink").hidden = local;
   $("lobbyTitle").textContent = `Players (${v.players.length}/20)`;
   const empties = Math.max(0, 4 - v.players.length);
-  $("lobbyPlayers").innerHTML = v.players.map((p) => whoCard(p, { kick: host && p.id !== v.you })).join("") + `<div class="who empty">invite<br>friends</div>`.repeat(local ? 0 : empties);
+  setList($("lobbyPlayers"), [...v.players.map((p) => whoCard(p, { kick: host && p.id !== v.you })), ...Array(local ? 0 : empties).fill(`<div class="who empty">invite<br>friends</div>`)]);
   $$("[data-kick]").forEach((b) => (b.onclick = () => send({ t: "kick", id: b.dataset.kick })));
   const quick = v.kind === "quick";
   $("addBot").hidden = !host || quick;
@@ -449,7 +477,7 @@ function renderLobby() {
 // quick play waits a few seconds for other people, then bots fill the seats
 function renderWait() {
   const v = view, people = v.players.filter((p) => !p.bot).length;
-  $("waitPlayers").innerHTML = v.players.map((p) => whoCard(p)).join("") + `<div class="who empty">…</div>`.repeat(Math.max(0, 4 - v.players.length));
+  setList($("waitPlayers"), [...v.players.map((p) => whoCard(p)), ...Array(Math.max(0, 4 - v.players.length)).fill(`<div class="who empty">…</div>`)]);
   const M = MODES[v.settings.mode] || MODES.one; $("waitMode").textContent = `${M.icon} ${M.name}${v.settings.mode === "many" ? " · type as many as you can" : ""}`;
   $("waitNote").textContent = people > 1 ? `${people} players here. Starting soon!` : "Bots join if nobody else shows up";
   waitTick();
@@ -486,7 +514,7 @@ let lastTick = -1;
 function renderGame() {
   const v = view, g = v.game, phase = v.phase;
   const me = P(v.you);
-  $("roundNo").innerHTML = (g.daily ? `Daily #${g.daily}` : `Round ${g.round + 1}/${g.rounds}`) + `<span class="pips">${Array.from({ length: g.rounds }, (_, i) => `<i class="${i < g.round ? "past" : i === g.round ? "now" : ""}"></i>`).join("")}</span>`;
+  setHTML($("roundNo"), (g.daily ? `Daily #${g.daily}` : `Round ${g.round + 1}/${g.rounds}`) + `<span class="pips">${Array.from({ length: g.rounds }, (_, i) => `<i class="${i < g.round ? "past" : i === g.round ? "now" : ""}"></i>`).join("")}</span>`);
   $("roundType").textContent = `${ICON[g.type]} ${g.typeName}`;
   $("myScore").textContent = fmt(me?.score);
   span = g.span || v.left || 1;
@@ -569,7 +597,7 @@ function renderPlay() {
     const done = P(v.you)?.done;
     $("doneBtn").textContent = done ? "Waiting for the others…" : "Skip";
     $("doneBtn").disabled = !!done;
-    $("playPlayers").innerHTML = v.players.filter((p) => !p.left).map((p) => whoCard(p, { mood: p.done ? "happy" : "think", bubble: `<span class="bubble ${p.done ? "done" : ""}">${p.done ? "✓" : "…"}</span>` })).join("");
+    setList($("playPlayers"), v.players.filter((p) => !p.left).map((p) => whoCard(p, { mood: p.done ? "happy" : "think", bubble: `<span class="bubble ${p.done ? "done" : ""}">${p.done ? "✓" : "…"}</span>` })));
     return;
   }
   $("mineCount").textContent = g.type === "hive" ? `${g.mine.length}/3 answers` : `${okN} answer${okN === 1 ? "" : "s"}${g.mine.length > okN ? ` · ${g.mine.length - okN} missed` : ""}`;
@@ -579,7 +607,7 @@ function renderPlay() {
   $("doneBtn").textContent = g.daily ? (done ? "Done ✓" : "I'm done") : done ? "Waiting for the others…" : "I'm out of ideas";
   if (g.daily) return renderRun($("runPlay"), pot);
   $("doneBtn").disabled = !!done;
-  $("playPlayers").innerHTML = v.players.filter((p) => !p.left).map((p) => whoCard(p, { mood: p.done ? "happy" : "think", bubble: `<span class="bubble ${p.done ? "done" : ""}">${p.done ? "✓" : p.count}</span>` })).join("");
+  setList($("playPlayers"), v.players.filter((p) => !p.left).map((p) => whoCard(p, { mood: p.done ? "happy" : "think", bubble: `<span class="bubble ${p.done ? "done" : ""}">${p.done ? "✓" : p.count}</span>` })));
 }
 
 
@@ -699,7 +727,7 @@ function renderReveal() {
 
 function renderScores(el, deltas) {
   const ranked = [...view.players].filter((p) => !p.left || p.score).sort((a, b) => b.score - a.score);
-  el.innerHTML = ranked.map((p, i) => `<li class="${p.id === view.you ? "me" : ""}"><span class="pos">${i + 1}</span>${stumpy(p.look)}<span class="nmw">${esc(p.name)}${bubbleFor(p.id)}</span><span class="sc">${fmt(p.score)}${deltas && p.last ? `<small>+${fmt(p.last)}</small>` : ""}</span></li>`).join("");
+  setList(el, ranked.map((p, i) => `<li class="${p.id === view.you ? "me" : ""}"><span class="pos">${i + 1}</span>${stumpy(p.look)}<span class="nmw">${esc(p.name)}${bubbleFor(p.id)}</span><span class="sc">${fmt(p.score)}${deltas && p.last ? `<small>+${fmt(p.last)}</small>` : ""}</span></li>`));
 }
 
 /* ---------- podium ---------- */

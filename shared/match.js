@@ -14,13 +14,16 @@ function single(w) {
   return w;
 }
 
+// "7" and "seven", "St" and "Saint" are the same word
+const SAME = { zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10", eleven: "11", twelve: "12", thirteen: "13", fourteen: "14", fifteen: "15", sixteen: "16", seventeen: "17", eighteen: "18", nineteen: "19", twenty: "20", hundred: "100", st: "saint", mt: "mount", ft: "fort" };
+
 export function words(text) {
   return String(text ?? "")
     .toLowerCase()
     .normalize("NFD").replace(/[̀-ͯ]/g, "")
     .replace(/&/g, " and ").replace(/\+/g, " plus ").replace(/#/g, " sharp ").replace(/['’`.]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
-    .trim().split(" ").filter(Boolean);
+    .trim().split(" ").filter(Boolean).map((w) => SAME[w] || w);
 }
 
 export function key(text) {
@@ -65,9 +68,51 @@ function index(prompt) {
       list.push([k, i]);
     }
   });
+  // short forms people really type, made from the list itself: a surname for a person,
+  // "Everest" for Mount Everest. Only when they point at one answer and clash with none.
+  const extra = new Map();
+  const people = PEOPLE.test(prompt.q), place = prompt.pack === "geo" || PLACES.test(prompt.q), chars = /character/i.test(prompt.q);
+  prompt.answers.forEach((forms, i) => {
+    for (const f of forms) for (const a of shortForms(f, people, place, chars)) {
+      const k = key(a);
+      if (k.length < 4 || exact.has(k)) continue;
+      const e = extra.get(k);
+      if (!e) extra.set(k, i);
+      else if (e !== i) extra.set(k, -1);
+    }
+  });
+  for (const [k, i] of extra) if (i >= 0) { exact.set(k, i); list.push([k, i]); }
   ix = { exact, list };
   INDEX.set(prompt.id, ix);
   return ix;
+}
+
+const PEOPLE = /\b(president|player|athlete|scientist|mathematician|leader|figure|first lady|founding|minister|emperor|pharaoh|king or queen|explorer|inventor|composer|philosopher|astronaut|rapper|pop star|chef|ceo|founder|pioneer|author|painter|character|person|activist|spy|pirate|general|woman|native american|singer|actor|detective|villain)\b/i;
+const PLACES = /mountain|lake|river|island|desert|volcano|ocean|waterfall|national park|landmark|bay or gulf|canal|peninsula|landform|wonder/i;
+const SUFFIX = /^(jr|sr|ii|iii|iv)\.?,?$/i;
+const PARTICLE = new Set(["da", "de", "di", "van", "von", "der", "du", "le", "la", "del", "bin", "al"]);
+const LEAD = ["mount", "lake", "isle of", "isla", "gulf of", "bay of", "sea of", "the"];
+const TRAIL = ["river", "mountains", "mountain", "range", "islands", "island", "isle", "desert", "volcano", "falls", "waterfall", "sea", "ocean", "lake", "bay", "gulf", "canal", "strait", "peninsula", "national park", "glacier"];
+// a short form that's only a colour or a direction ("Black" for the Black Sea) says too little
+const VAGUE = new Set(["black", "white", "red", "yellow", "blue", "green", "dead", "north", "south", "east", "west", "great", "grand", "big", "little", "new", "old", "salt", "lower", "upper", "central"]);
+
+function shortForms(f, people, place, chars) {
+  const out = [];
+  if (people || chars) {
+    const w = f.split(/\s+/).filter((x) => !SUFFIX.test(x));
+    if (w.length >= 2 && /^[A-Z]/.test(w.at(-1))) {
+      out.push(w.at(-1));
+      if (w.length >= 3 && PARTICLE.has(w.at(-2).toLowerCase())) out.push(w.slice(-2).join(" "));
+      if (chars && /^[A-Z]/.test(w[0])) out.push(w[0]);
+    }
+  }
+  if (place) {
+    let s = f.toLowerCase().trim();
+    for (const l of LEAD) if (s.startsWith(l + " ")) { s = s.slice(l.length + 1); break; }
+    for (const t of TRAIL) if (s.endsWith(" " + t)) { s = s.slice(0, -t.length - 1); break; }
+    if (s !== f.toLowerCase().trim() && !VAGUE.has(s)) out.push(s);
+  }
+  return out;
 }
 
 // the answer's position in the prompt's list, or -1

@@ -795,3 +795,43 @@ body::after { content: none !important; }
 .ans .streak.out { background: #6b5b8a; animation: sout 1.2s steps(6) forwards; }
 @keyframes spop { 0% { transform: scale(1.6) rotate(-6deg); } 100% { transform: none; } }
 @keyframes sout { 0% { opacity: 1; } 60% { opacity: 1; transform: translateY(-6px); } 100% { opacity: 0; transform: translateY(-14px); } }
+
+/* ---------- smoother flow (v34) ---------- */
+/* screen changes: ten ink bars sweep off the stage in turn, the new screen already behind them */
+#wipe { position: fixed; inset: 0; z-index: 60; pointer-events: none; display: grid; grid-template-rows: repeat(10, 1fr); visibility: hidden; }
+#wipe i { display: block; background: var(--ink); box-shadow: inset 0 -4px 0 #2b1166; transform: scaleX(0); transform-origin: right; }
+#wipe i:nth-child(even) { transform-origin: left; }
+#wipe.go { visibility: visible; animation: wipeoff 0s linear .5s forwards; }
+#wipe.go i { animation: bar .42s steps(7) both; }
+#wipe.go i:nth-child(1) { animation-delay: 0s; } #wipe.go i:nth-child(2) { animation-delay: .02s; }
+#wipe.go i:nth-child(3) { animation-delay: .04s; } #wipe.go i:nth-child(4) { animation-delay: .06s; }
+#wipe.go i:nth-child(5) { animation-delay: .08s; } #wipe.go i:nth-child(6) { animation-delay: .1s; }
+#wipe.go i:nth-child(7) { animation-delay: .12s; } #wipe.go i:nth-child(8) { animation-delay: .14s; }
+#wipe.go i:nth-child(9) { animation-delay: .16s; } #wipe.go i:nth-child(10) { animation-delay: .18s; }
+#wipe.go i:nth-child(odd) { background: #241052; }
+@keyframes bar { 0%, 15% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+@keyframes wipeoff { to { visibility: hidden; } }
+/* the new screen settles in a beat behind the bars, not at the same time */
+.screen.on { animation: settle .45s steps(6) backwards; }
+@keyframes settle { from { opacity: 0; transform: translateY(12px); } }
+
+/* inside a game: the countdown, the question and the results each slide in instead of popping */
+#game > section:not([hidden]) { animation: viewin .35s steps(5); }
+#revealView:not([hidden]) { animation-duration: .45s; }
+@keyframes viewin { from { opacity: 0; transform: translateY(16px) scale(.985); } }
+/* the answer box and the crowd arrive just after the question */
+#playView:not([hidden]) .ans { animation: viewin .35s steps(5) .08s backwards; }
+#playView:not([hidden]) .crowd { animation: viewin .35s steps(5) .16s backwards; }
+#playView:not([hidden]) .ans.shake { animation: shake .3s; }
+/* buttons press down smoothly rather than snapping */
+.btn { transition: transform .08s steps(2), box-shadow .08s steps(2), filter .12s; }
+.btn:not(:disabled):hover { filter: brightness(1.08); }
+
+@media (prefers-reduced-motion: reduce) {
+  #wipe { display: none; }
+  .screen.on, #game > section:not([hidden]), #playView:not([hidden]) .ans, #playView:not([hidden]) .crowd { animation: none; }
+}
+
+/* the stage: a soft shade around the edges so the menus sit in the light */
+#set::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 55%, rgba(8, 0, 24, .45) 100%); }
