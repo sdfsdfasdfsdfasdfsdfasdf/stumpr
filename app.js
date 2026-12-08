@@ -256,6 +256,8 @@ $("find").onclick = async () => {
     $("roomList").innerHTML = open.length ? open.map((r) => `<button data-code="${r.code}"><span><b>${esc(r.name || "A room")}'s room</b><small>${(MODES[r.mode] || MODES.one).icon} ${(MODES[r.mode] || MODES.one).name} · ${esc(PACKS[r.pack]?.name || "")} · ${r.waiting ? "waiting to start" : "mid-game, join in"}</small></span><span>${r.count} 👥</span></button>`).join("")
       : `<div class="noroom"><p>No open rooms right now.</p><p class="note">Jump into quick play, or start a room and invite your friends.</p><div class="row"><button class="btn go" data-go="quick" type="button">▶ Quick play</button><button class="btn" data-go="create" type="button">🎉 Make a room</button></div></div>`;
     $$("#roomList [data-code]").forEach((b) => (b.onclick = () => { closeModal(); goServer(async () => b.dataset.code, false); }));
+    // the room-card look is for rooms only, so the two buttons keep their own colours
+    $("roomList").classList.toggle("roomlist", open.length > 0);
     $$("#roomList [data-go]").forEach((b) => (b.onclick = () => { closeModal(); $(b.dataset.go).click(); }));
   } catch { $("roomList").innerHTML = `<p class="note">Can't reach the server right now.</p>`; }
 };
