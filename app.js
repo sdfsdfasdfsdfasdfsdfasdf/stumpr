@@ -256,16 +256,7 @@ $("find").onclick = async () => {
   } catch { $("roomList").innerHTML = `<p class="note">Can't reach the server right now.</p>`; }
 };
 
-async function refreshCounts() {
-  if (offline || document.hidden || !$("home").classList.contains("on")) return;
-  try {
-    const r = await api("/rooms");
-    $("liveCount").textContent = r.playing ? `${fmt(r.playing)} playing now` : "Be the first one in!";
-    $("quickCount").textContent = r.quick ? `${r.quick} in quick play` : "jump into a game";
-    $("openCount").textContent = r.open.length ? `${r.open.length} open now` : "open rooms";
-  } catch {}
-}
-refreshCounts(); setInterval(refreshCounts, 15000);
+// no live player counts on the home screen: a quiet hour would make the game look empty
 
 /* ---------- popups ---------- */
 
@@ -392,7 +383,6 @@ function goHome() {
   history.replaceState(null, "", location.pathname + (offline ? "?local" : ""));
   $("dailyNo").textContent = `#${day}` + (store(localStorage, "stumpr.daily." + day) ? " · played ✓" : "") + (stats().streak > 1 && stats().lastDaily >= day - 1 ? ` · 🔥${stats().streak}` : "");
   showAchCount?.();
-  refreshCounts();
 }
 $$("[data-leave]").forEach((b) => (b.onclick = () => { send({ t: "leave" }); goHome(); }));
 
