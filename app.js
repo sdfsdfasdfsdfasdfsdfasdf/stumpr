@@ -2,7 +2,7 @@ import { Room, freshState, dailyNumber, LOOKS } from "./shared/room.js";
 import { PACKS, TIERS, PROMPTS } from "./shared/prompts.js";
 import { createMusic } from "./music.js?v=12";
 import { stumpy, COLORS, TOPS } from "./avatar.js?v=9";
-import { startStage } from "./stage.js?v=5";
+import { startStage, SCENE_NAMES } from "./stage.js?v=6";
 import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=8";
 
 const params = new URLSearchParams(location.search);
@@ -48,7 +48,13 @@ for (let i = 0; i < 18; i++) {
   $("sky").append(f);
 }
 
-startStage($("set"));
+// the background: picked from the footer and remembered; a ?bg= link still wins for that visit
+const BG_LABEL = { stage: "Stage", city: "City", camp: "Campfire", den: "Den", sunset: "Sunset" };
+let bg = new URLSearchParams(location.search).get("bg");
+if (!SCENE_NAMES.includes(bg)) bg = SCENE_NAMES.includes(store(localStorage, "stumpr.bg")) ? store(localStorage, "stumpr.bg") : "stage";
+function setBg(name) { bg = name; startStage($("set"), bg); $("bg").textContent = "Background: " + BG_LABEL[bg]; }
+$("bg").onclick = () => { setBg(SCENE_NAMES[(SCENE_NAMES.indexOf(bg) + 1) % SCENE_NAMES.length]); store(localStorage, "stumpr.bg", bg); };
+setBg(bg);
 
 function confetti(n = 120) {
   const cols = ["#ffd23f", "#3ddc97", "#ff4f9a", "#38b6ff", "#9b6bff", "#fffaf2"];

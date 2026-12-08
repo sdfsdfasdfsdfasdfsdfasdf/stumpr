@@ -25,7 +25,7 @@ function mix(a, b, t) {
   return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
 }
 
-export function startScene(box, name) {
+export function startScene(box, name, gen = box._gen) {
   const scene = SCENES[name];
   if (!box || !scene) return;
   const cv = document.createElement("canvas");
@@ -48,6 +48,7 @@ export function startScene(box, name) {
   d.wide = () => d.W >= 200;
 
   function size() {
+    if (box._gen !== gen) return removeEventListener("resize", size);
     d.W = Math.ceil(innerWidth / P); d.H = Math.ceil(innerHeight / P);
     for (const c of [cv, back]) { c.width = d.W; c.height = d.H; }
     cv.style.width = d.W * P + "px"; cv.style.height = d.H * P + "px";
@@ -63,7 +64,7 @@ export function startScene(box, name) {
   size();
   addEventListener("resize", size);
   let last = 0;
-  const loop = (now) => { requestAnimationFrame(loop); if (now - last < 80) return; last = now; paint(now); };
+  const loop = (now) => { if (box._gen !== gen) return; requestAnimationFrame(loop); if (now - last < 80) return; last = now; paint(now); };
   if (!still) requestAnimationFrame(loop);
 }
 

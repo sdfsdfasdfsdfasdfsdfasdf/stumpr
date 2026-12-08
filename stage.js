@@ -19,15 +19,17 @@ const QS = ["XXX", "..X", ".X.", "...", ".X."];
 const NEON_Q = [".XXXXX.", "XX...XX", "X.....X", ".....XX", "....XX.", "...XX..", "...X...", "...X...", ".......", "...X...", "...X..."];
 const NEON_EX = ["XX", "XX", "XX", "XX", "XX", "XX", "XX", "..", "XX", "XX", ".."];
 
-// other backdrops live in scenes.js; ?bg=city (or camp, den, sunset) picks one, the stage is the default
+// other backdrops live in scenes.js; ?bg=city (or camp, den, sunset) or the saved pick chooses one, the stage is the default
 export const SCENE_NAMES = ["stage", "city", "camp", "den", "sunset"];
 
-export function startStage(box) {
+export function startStage(box, want) {
   if (!box) return;
-  const want = new URLSearchParams(location.search).get("bg");
   const name = SCENE_NAMES.includes(want) ? want : "stage";
+  // starting again swaps the backdrop: the old one notices it is stale and stops
+  const gen = (box._gen = (box._gen || 0) + 1);
+  box.replaceChildren();
   box.dataset.scene = name;
-  if (name !== "stage") { import("./scenes.js?v=1").then((m) => m.startScene(box, name)); return; }
+  if (name !== "stage") { import("./scenes.js?v=2").then((m) => { if (box._gen === gen) m.startScene(box, name, gen); }); return; }
   const cv = document.createElement("canvas");
   box.append(cv);
   const main = cv.getContext("2d");
@@ -42,6 +44,7 @@ export function startStage(box) {
   const glyph = (rows, ox, oy, col, alpha = 1) => rows.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === "X") r(ox + i, oy + j, 1, 1, col, alpha); }));
 
   function size() {
+    if (box._gen !== gen) return removeEventListener("resize", size);
     W = Math.ceil(innerWidth / P); H = Math.ceil(innerHeight / P);
     for (const c of [cv, back, front]) { c.width = W; c.height = H; }
     cv.style.width = W * P + "px"; cv.style.height = H * P + "px";
@@ -231,7 +234,7 @@ export function startStage(box) {
   addEventListener("resize", size);
   // about 12 frames a second: the beams sway smoothly, and it all stops when the tab is hidden
   let last = 0;
-  const loop = (now) => { requestAnimationFrame(loop); if (now - last < 80) return; last = now; paint(now); };
+  const loop = (now) => { if (box._gen !== gen) return; requestAnimationFrame(loop); if (now - last < 80) return; last = now; paint(now); };
   if (!still) requestAnimationFrame(loop);
 }
 function mix(a, b, t) {
