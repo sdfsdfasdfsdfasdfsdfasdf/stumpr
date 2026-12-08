@@ -42,7 +42,7 @@ select option { background: var(--paper); color: var(--cream); }
 .btn.go, .btn.playbtn { --c: #ffd43b; }
 .btn.daily { --c: #4fd39a; }
 .btn.ghost, .card .btn.ghost { --c: var(--raised); color: var(--cream); }
-.btn.playbtn .pl { text-shadow: 2px 2px 0 #fff6; }
+.btn.playbtn .pl { text-shadow: 2px 2px 0 #fff6; white-space: nowrap; font-size: clamp(17px, 5vw, 30px); }
 .btn.playbtn:hover .pl { animation: none; }
 .mode { --c: var(--raised); color: var(--cream); }
 .mode:hover { translate: 0 -1px; }

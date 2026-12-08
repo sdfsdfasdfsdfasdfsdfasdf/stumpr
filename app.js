@@ -326,7 +326,7 @@ $("howBtn").onclick = () => modal(`<h2>❓ How to play</h2><div class="howto">
   ${Object.values(MODES).map((m) => `<div class="howmode"><span>${m.icon}</span><div><b>${m.name}</b><p>${m.how}</p></div></div>`).join("")}
   <h3>Where to play</h3>
   <ul class="howwhere">
-    <li><b>▶ Play</b> drops you into a public game, one already going if there is one.</li>
+    <li><b>▶ Quick Play</b> drops you into a public game, one already going if there is one.</li>
     <li><b>🧩 Daily</b> is one puzzle a day, the same for everyone.</li>
     <li><b>🤖 Bots</b> is practice on your own.</li>
     <li><b>🎉 Party</b> makes a private room. Send friends the code or invite link.</li>
