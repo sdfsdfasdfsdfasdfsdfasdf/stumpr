@@ -48,10 +48,10 @@ for (let i = 0; i < 18; i++) {
   $("sky").append(f);
 }
 
-// the background: picked from the footer and remembered; a ?bg= link still wins for that visit
+// the background: the den unless picked from the footer (remembered); a ?bg= link still wins for that visit
 const BG_LABEL = { stage: "Stage", city: "City", camp: "Campfire", den: "Den", sunset: "Sunset" };
 let bg = new URLSearchParams(location.search).get("bg");
-if (!SCENE_NAMES.includes(bg)) bg = SCENE_NAMES.includes(store(localStorage, "stumpr.bg")) ? store(localStorage, "stumpr.bg") : "stage";
+if (!SCENE_NAMES.includes(bg)) bg = SCENE_NAMES.includes(store(localStorage, "stumpr.bg")) ? store(localStorage, "stumpr.bg") : "den";
 function setBg(name) { bg = name; startStage($("set"), bg); $("bg").textContent = "Background: " + BG_LABEL[bg]; }
 $("bg").onclick = () => { setBg(SCENE_NAMES[(SCENE_NAMES.indexOf(bg) + 1) % SCENE_NAMES.length]); store(localStorage, "stumpr.bg", bg); };
 setBg(bg);
