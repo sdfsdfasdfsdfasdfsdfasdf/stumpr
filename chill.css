@@ -148,7 +148,7 @@ select option { background: var(--paper); color: var(--cream); }
 @keyframes cloud { to { transform: translateX(calc(100vw + 160px)); } }
 .race-bals { position: absolute; inset: 0 8px; }
 .bal { --bh: calc(var(--bw) * 2.1 + 36px); position: absolute; bottom: calc(var(--y) * (100% - var(--bh) - 58px) + 12px); width: var(--bw); transform: translateX(-50%);
-  transition: bottom 1.8s cubic-bezier(.3, 1.2, .5, 1), left .6s; z-index: 1; }
+  transition: bottom 1.5s cubic-bezier(.16, 1.3, .4, 1), left 1s cubic-bezier(.4, 0, .2, 1), transform .6s; z-index: 1; }
 .bal.lead { z-index: 2; } .bal.me { z-index: 3; }
 .bal .bob { position: relative; display: flex; flex-direction: column; align-items: center; animation: bob 2.6s steps(4) infinite alternate; }
 @keyframes bob { to { transform: translateY(-5px); } }
@@ -168,7 +168,7 @@ select option { background: var(--paper); color: var(--cream); }
 .bal .crown .ico { width: 22px; height: 22px; }
 .bal.lead .crown { opacity: 1; transform: none; }
 .bal .win { display: none; position: absolute; top: -44px; font-family: "Press Start 2P", monospace; font-size: 9px; background: #ffd23f; color: #1a1024; padding: 4px 6px; box-shadow: 0 0 0 2px #1a1024; white-space: nowrap; }
-.bal.winner .win { display: block; animation: winpop .45s steps(3) 1.9s both; }
+.bal.winner .win { display: block; animation: winpop .45s steps(3) 1.1s both; }
 @keyframes winpop { from { transform: scale(0); } to { transform: none; } }
 .bal .plus { position: absolute; top: 25%; font-family: "Press Start 2P", monospace; font-size: 10px; color: #ffd23f; text-shadow: 2px 2px 0 #1a1024; opacity: 0; pointer-events: none; white-space: nowrap; z-index: 4; }
 .bal .plus.go { animation: plusup 1.8s steps(9) forwards; }
@@ -200,3 +200,36 @@ select option { background: var(--paper); color: var(--cream); }
 #podium #finale { margin: 0 auto 16px; }
 #game #race { margin: 14px auto 6px; }
 #revealView > #race { grid-column: 1 / -1; margin: 0 !important; max-width: none; }
+
+/* v44: balloons shoot up with the burner lit, losers crash at the end, the top 3 line up */
+.bal .burn, .bal .trail, .bal .dust, .bal .rank { display: none; }
+.bal .burn { position: absolute; top: calc(var(--bw) * 1.5 - 12px); left: 50%; transform: translateX(-50%); z-index: 1; }
+.bal .burn .ico { width: calc(var(--bw) * .3); height: calc(var(--bw) * .3); animation: flick .16s steps(2) infinite; }
+@keyframes flick { 50% { transform: scaleY(.75) translateY(2px); } }
+.bal.rise .burn { display: block; }
+.bal .trail { position: absolute; top: calc(var(--bw) * 1.85); left: 50%; width: 0; }
+.bal.rise .trail { display: block; }
+.bal .trail i { position: absolute; width: 4px; height: 4px; background: #ffffff55; animation: trail .9s steps(6) infinite; }
+.bal .trail i:nth-child(1) { left: -12px; } .bal .trail i:nth-child(2) { left: -2px; animation-delay: .3s; } .bal .trail i:nth-child(3) { left: 8px; animation-delay: .6s; }
+@keyframes trail { from { transform: translateY(0); opacity: 1; } to { transform: translateY(46px); opacity: 0; } }
+.bal.rise .bob { animation: none; }
+/* the crash: a shudder, a drop, then it lies flat and grey on the ground */
+.bal.crash { transition: bottom .9s cubic-bezier(.6, 0, .95, .5) .5s; z-index: 0; }
+.bal.crash .bob { animation: shudder .1s steps(2) 5; }
+@keyframes shudder { 50% { transform: translateX(3px) rotate(4deg); } }
+.bal.crash .env { transform-origin: 50% 100%; animation: deflate .5s steps(4) 1.3s forwards; }
+@keyframes deflate { to { transform: scaleY(.45) rotate(-14deg); filter: grayscale(.7) brightness(.7); } }
+.bal.crash .crown, .bal.crash .plus, .bal.crash .tag { display: none; }
+.bal.crash .lbl { opacity: .55; transition: opacity .4s 1.4s; }
+.bal.crash .dust { display: block; position: absolute; bottom: 2px; left: 50%; width: 0; }
+.bal .dust i { position: absolute; bottom: 0; width: 6px; height: 6px; background: #b8b0c8; opacity: 0; animation: dust .6s steps(5) 1.4s forwards; }
+.bal .dust i:nth-child(1) { --dx: -26px; } .bal .dust i:nth-child(2) { --dx: 22px; } .bal .dust i:nth-child(3) { --dx: -4px; --dy: -14px; }
+@keyframes dust { 0% { opacity: .9; transform: none; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy, -6px)); } }
+/* the top 3 in the sky, first in the middle and biggest */
+.bal.podi { z-index: 3; }
+.bal.podi1 { transform: translateX(-50%) scale(1.15); }
+.bal.podi .rank { display: block; position: absolute; left: -26px; top: calc(var(--bw) * .55); font-family: "Press Start 2P", monospace; font-size: 10px; padding: 4px 5px; background: var(--paper); color: var(--cream); box-shadow: 0 0 0 2px var(--edge); animation: winpop .35s steps(3) 1s both; }
+.bal.podi1 .rank { background: #ffd23f; color: #1a1024; box-shadow: 0 0 0 2px #1a1024; }
+.bal.podi2 .rank { background: #d8d2e2; color: #1a1024; box-shadow: 0 0 0 2px #1a1024; }
+.bal.podi3 .rank { background: #e0924a; color: #1a1024; box-shadow: 0 0 0 2px #1a1024; }
+@media (prefers-reduced-motion: reduce) { .bal.crash .bob, .bal .burn .ico, .bal .trail i { animation: none; } }
