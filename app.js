@@ -3,7 +3,7 @@ import { PACKS, TIERS, PROMPTS } from "./shared/prompts.js";
 import { createMusic } from "./music.js?v=12";
 import { stumpy, COLORS, TOPS } from "./avatar.js?v=9";
 import { startStage, SCENE_NAMES } from "./stage.js?v=7";
-import { createAmbience } from "./ambience.js?v=1";
+import { createAmbience } from "./ambience.js?v=2";
 import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=8";
 import { ico } from "./icons.js?v=1";
 import { createRace, balloonSVG, TEAM_COLORS } from "./race.js?v=3";

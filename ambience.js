@@ -1,26 +1,30 @@
 // Quiet sounds for some backgrounds: rain on the den window, a crackling campfire.
 // Made on the fly with Web Audio (no files), and they play only while the music is on.
 
-const LOOP = 4; // seconds of sound, looped
+const LOOP = 9; // seconds of sound, looped
 
 function noise(ctx, kind) {
-  const n = ctx.sampleRate * LOOP, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  const n = ctx.sampleRate * LOOP, f = Math.floor(ctx.sampleRate * 1.5);
+  // make a bit more than one loop, then blend that extra tail into the start: the end of the loop
+  // runs straight on into its beginning, so the sound never dips or clicks where it repeats
+  const raw = new Float32Array(n + f);
   if (kind === "rain") {
-    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    for (let i = 0; i < raw.length; i++) raw[i] = Math.random() * 2 - 1;
   } else if (kind === "rumble") {
     // brown noise: a low, soft roar
     let last = 0;
-    for (let i = 0; i < n; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
+    for (let i = 0; i < raw.length; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; raw[i] = last * 3.5; }
   } else if (kind === "crackle") {
     // short pops at random moments, some louder than others
     for (let p = 0; p < LOOP * 9; p++) {
-      const at = Math.floor(Math.random() * (n - 2000)), len = 200 + Math.floor(Math.random() * 1200), vol = 0.2 + Math.random() * Math.random() * 0.8;
-      for (let i = 0; i < len; i++) d[at + i] += (Math.random() * 2 - 1) * vol * Math.pow(1 - i / len, 3);
+      const len = 200 + Math.floor(Math.random() * 1200), at = Math.floor(Math.random() * (raw.length - len)), vol = 0.2 + Math.random() * Math.random() * 0.8;
+      for (let i = 0; i < len; i++) raw[at + i] += (Math.random() * 2 - 1) * vol * Math.pow(1 - i / len, 3);
     }
   }
-  // fade the loop's ends into each other so there's no click where it repeats
-  const f = Math.floor(ctx.sampleRate * 0.05);
-  for (let i = 0; i < f; i++) { const k = i / f; d[i] *= k; d[n - 1 - i] *= k; }
+  const b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = raw[i];
+  // equal-power blend keeps the loudness steady through the join
+  for (let i = 0; i < f; i++) { const k = i / f; d[i] = raw[i] * Math.sqrt(k) + raw[n + i] * Math.sqrt(1 - k); }
   return b;
 }
 
