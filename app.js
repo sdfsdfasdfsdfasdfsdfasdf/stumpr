@@ -75,21 +75,27 @@ function confetti(n = 120) {
   }
 }
 
-// locking in your one answer: the rarer it is, the bigger the show
+// a rare answer: the rarer it is, the bigger the show. mini is the quicker version for rounds where
+// you keep typing (it sits higher up and clears sooner so it never gets in the way)
 const TIER_COLOR = ["#cfc6e6", "#6ff0b0", "#7cc0ff", "#d3a6ff", "#ffd23f"];
-function rarityBurst(tier, word, pts, typed) {
-  const fx = $("fx"), c = TIER_COLOR[tier];
-  const add = (cls, html = "", ms = 2600) => { const d = document.createElement("div"); d.className = cls; d.style.setProperty("--c", c); d.innerHTML = html; fx.append(d); setTimeout(() => d.remove(), ms); return d; };
-  if (tier >= 3) add("flash", "", 600);
-  if (tier === 4) add("rays", "", 2600);
-  add(`burst b${tier}`, `<span class="bt">${TIERS[tier].name}${"!".repeat(Math.max(0, tier - 1))}</span><b>${esc(word)}</b><em>+${fmt(pts)}</em>${typed ? `<span class="lk"><s>${esc(typed)}</s> Did you mean ${esc(word)}?</span>` : ""}`, 2600);
-  const sparks = [0, 0, 10, 20, 36][tier];
+function rarityBurst(tier, word, pts, typed, mini = false) {
+  const fx = $("fx"), c = TIER_COLOR[tier], life = mini ? 1700 : 2600;
+  const add = (cls, html = "", ms = life) => { const d = document.createElement("div"); d.className = cls; d.style.setProperty("--c", c); d.innerHTML = html; fx.append(d); setTimeout(() => d.remove(), ms); return d; };
+  if (tier >= 3) { add("flash", "", 600); add("glow", "", tier === 4 ? 2400 : 1500); }
+  if (tier >= 3 && !(mini && tier === 3)) add("rays" + (tier === 3 ? " r3" : "") + (mini ? " mini" : ""), "", life);
+  // the tier name hops in letter by letter
+  const name = TIERS[tier].name.toUpperCase() + "!".repeat(Math.max(0, tier - 1));
+  const title = tier >= 3 ? [...name].map((ch, i) => `<span class="ch" style="animation-delay:${(i * 0.05).toFixed(2)}s">${ch}</span>`).join("") : esc(name);
+  add(`burst b${tier}${mini ? " mini" : ""}`, `<span class="bt">${title}</span><b>${esc(word)}</b><em>+${fmt(pts)}</em>${typed ? `<span class="lk"><s>${esc(typed)}</s> Did you mean ${esc(word)}?</span>` : ""}`);
+  const sparks = [0, 0, 10, 24, 44][tier] * (mini ? 0.6 : 1);
   for (let i = 0; i < sparks; i++) {
-    const s = add("spark", "", 1000), a = (i / sparks) * Math.PI * 2, r = 90 + Math.random() * (tier * 50);
+    const s = add("spark" + (mini ? " mini" : ""), "", 1000), a = (i / sparks) * Math.PI * 2, r = 90 + Math.random() * (tier * 60);
     s.style.setProperty("--dx", Math.cos(a) * r + "px"); s.style.setProperty("--dy", Math.sin(a) * r + "px");
+    if (tier === 4) s.style.background = TIER_COLOR[i % 5];
   }
   if (tier >= 3) { const g = $("game"); g.classList.remove("quake3", "quake4"); void g.offsetWidth; g.classList.add("quake" + tier); setTimeout(() => g.classList.remove("quake" + tier), 700); }
-  if (tier === 4) confetti(80);
+  if (tier === 4) { confetti(mini ? 90 : 160); setTimeout(() => confetti(60), 500); }
+  else if (tier === 3) confetti(mini ? 30 : 50);
 }
 
 function floatText(text, el, cls = "") {
@@ -112,6 +118,17 @@ function tone(freq, dur = 0.12, type = "sine", vol = 0.12, when = 0) {
     o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
   } catch {}
 }
+// a slide from one pitch to another (the whoosh before a Stumper)
+function sweep(f1, f2, dur, type = "sine", vol = 0.05, when = 0) {
+  if (muted) return;
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime + when, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.8); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
+  } catch {}
+}
 // a little bell: a soft note plus a quiet higher ring that fades out, so it chimes instead of beeps
 function bell(freq, when = 0, vol = 0.09, dur = 0.55) {
   tone(freq, dur, "sine", vol, when);
@@ -129,9 +146,22 @@ const sfx = {
   tier: (t) => bell([659, 784, 988, 1175, 1568][t] || 784, 0, 0.07, 0.4),
   // your own answer landing: the rarer it is, the longer the run of chimes, and a sparkle on top for the best
   got: (t) => {
-    const run = [784, 988, 1175, 1568, 1976].slice(0, (t ?? 0) + 1);
-    run.forEach((f, i) => bell(f, i * 0.075, 0.08));
-    if (t >= 3) [2637, 3136, 3951].forEach((f, i) => tone(f, 0.12, "sine", 0.03, run.length * 0.075 + i * 0.05));
+    if (t === 4) return sfx.stumper();
+    if (t === 3) return sfx.rare();
+    [784, 988, 1175].slice(0, (t ?? 0) + 1).forEach((f, i) => bell(f, i * 0.075, 0.08));
+  },
+  // Rare: a quick run up two octaves and a shimmer on top
+  rare: () => {
+    [784, 988, 1175, 1568, 1976, 2349].forEach((f, i) => bell(f, i * 0.055, 0.08, 0.5));
+    [3136, 3951, 4699, 3951, 4699].forEach((f, i) => tone(f, 0.1, "sine", 0.03, 0.36 + i * 0.06));
+  },
+  // Stumper: a whoosh up, a boom, a big bright chord, then sparkles falling
+  stumper: () => {
+    sweep(180, 1400, 0.35, "sawtooth", 0.04);
+    tone(70, 0.5, "sine", 0.22, 0.33);
+    [523, 659, 784, 1047, 1319].forEach((f) => { bell(f, 0.35, 0.07, 1.1); tone(f, 0.6, "square", 0.012, 0.35); });
+    [4186, 3520, 3136, 2637, 3136, 3951, 4699].forEach((f, i) => tone(f, 0.14, "sine", 0.035, 0.6 + i * 0.07));
+    [1047, 1319, 1568, 2093].forEach((f, i) => bell(f, 1.15 + i * 0.09, 0.06, 0.6));
   },
   lock: () => { bell(784); bell(988, 0.02, 0.06); bell(1175, 0.04, 0.06); },          // one-answer round: locked in
   join: () => { bell(1319, 0, 0.05, 0.35); bell(1760, 0.09, 0.05, 0.45); },            // someone joined the room
@@ -671,10 +701,12 @@ function renderPlay() {
       if (g.one) sfx.lock(); setTimeout(() => sfx.got(last.tier), g.one ? 160 : 0);
       if (g.one) rarityBurst(last.tier, last.as || last.t, last.pts, last.lucky && last.t);
       else {
-        floatText(`+${fmt(last.pts)}`, $("ansInput"), `f${last.tier}`);
-        if (last.lucky) { if (last.tier === 4) confetti(40); toast(`Did you mean ${last.as}?`); }
-        else if (last.tier === 4) { confetti(40); toast(`STUMPER! “${last.as}”`, "burst"); }
-        else if (last.tier === 3) toast(`Rare one: “${last.as}”`, "fire");
+        // rare ones get the big show (a quicker one, so you can keep typing); the rest float their points
+        if (last.tier >= 3) rarityBurst(last.tier, last.as || last.t, last.pts, last.lucky && last.t, true);
+        else {
+          floatText(`${last.tier === 2 ? "Sharp! " : ""}+${fmt(last.pts)}`, $("ansInput"), `f${last.tier}`);
+          if (last.lucky) toast(`Did you mean ${last.as}?`);
+        }
       }
     }
   }
