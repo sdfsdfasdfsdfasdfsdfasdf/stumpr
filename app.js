@@ -112,13 +112,29 @@ function tone(freq, dur = 0.12, type = "sine", vol = 0.12, when = 0) {
     o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
   } catch {}
 }
+// a little bell: a soft note plus a quiet higher ring that fades out, so it chimes instead of beeps
+function bell(freq, when = 0, vol = 0.09, dur = 0.55) {
+  tone(freq, dur, "sine", vol, when);
+  tone(freq * 2.76, dur * 0.45, "sine", vol * 0.22, when);
+  tone(freq * 2, dur * 0.3, "triangle", vol * 0.18, when);
+}
 const sfx = {
-  ok: () => { tone(660, 0.08, "triangle"); tone(990, 0.1, "triangle", 0.1, 0.06); },
-  no: () => tone(160, 0.18, "square", 0.06),
+  send: () => tone(520, 0.035, "triangle", 0.05),                                   // you pressed Enter
+  ok: () => { bell(1047); bell(1319, 0.07, 0.07); },                                 // it counted: ding-ding
+  no: () => { tone(220, 0.07, "square", 0.035); tone(165, 0.12, "square", 0.035, 0.07); }, // not on the list: a soft bonk
   tick: () => tone(1200, 0.04, "square", 0.04),
   sec: () => tone(760, 0.025, "square", 0.018),
   go: () => [523, 659, 784].forEach((f, i) => tone(f, 0.14, "triangle", 0.12, i * 0.09)),
-  tier: (t) => tone([330, 440, 554, 698, 880][t] || 440, 0.16, "triangle", 0.1),
+  // one bell per tile at the reveal, higher for rarer answers
+  tier: (t) => bell([659, 784, 988, 1175, 1568][t] || 784, 0, 0.07, 0.4),
+  // your own answer landing: the rarer it is, the longer the run of chimes, and a sparkle on top for the best
+  got: (t) => {
+    const run = [784, 988, 1175, 1568, 1976].slice(0, (t ?? 0) + 1);
+    run.forEach((f, i) => bell(f, i * 0.075, 0.08));
+    if (t >= 3) [2637, 3136, 3951].forEach((f, i) => tone(f, 0.12, "sine", 0.03, run.length * 0.075 + i * 0.05));
+  },
+  lock: () => { bell(784); bell(988, 0.02, 0.06); bell(1175, 0.04, 0.06); },          // one-answer round: locked in
+  join: () => { bell(1319, 0, 0.05, 0.35); bell(1760, 0.09, 0.05, 0.45); },            // someone joined the room
   win: () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, 0.2, "triangle", 0.12, i * 0.12)),
 };
 function setMute(m) { muted = m; store(localStorage, "stumpr.mute", m ? "1" : "0"); $("sound").textContent = "Sound: " + (m ? "off" : "on"); }
@@ -407,6 +423,8 @@ function render(v) {
   startsAt = v.startsIn ? performance.now() + v.startsIn : 0;
   const phase = v.phase;
   if (v.game && v.kind !== "daily") saw(v.game.pid);
+  // a little ding when someone new walks into your room
+  if (phase === "lobby" && prev?.phase === "lobby" && prev.code === v.code && v.players.filter((p) => !p.left).length > prev.players.filter((p) => !p.left).length) sfx.join();
   music.tune(phase === "play" || phase === "intro" ? "play" : "menu");
   const screen = phase === "lobby" ? (v.kind === "quick" ? "wait" : "lobby") : phase === "podium" ? "podium" : "game";
   if (!$(screen).classList.contains("on")) show(screen);
@@ -647,10 +665,10 @@ function renderPlay() {
   if (!fresh && g.mine.length > old) {
     const last = g.mine.at(-1);
     if (!last.ok) { sfx.no(); hint(last.bad === "letter" ? `“${last.as}” doesn't start with ${g.letter}` : last.why || `“${last.t}” isn't on our list`); }
-    else if (last.tier === null) sfx.ok();
+    else if (last.tier === null) g.one ? sfx.lock() : sfx.ok();
     else {
       // every answer lands with its rarity and points straight away
-      sfx.tier(last.tier); if (last.tier >= 3) setTimeout(() => sfx.tier(4), 120);
+      if (g.one) sfx.lock(); setTimeout(() => sfx.got(last.tier), g.one ? 160 : 0);
       if (g.one) rarityBurst(last.tier, last.as || last.t, last.pts, last.lucky && last.t);
       else {
         floatText(`+${fmt(last.pts)}`, $("ansInput"), `f${last.tier}`);
@@ -731,7 +749,7 @@ $("ansForm").onsubmit = (e) => {
   e.preventDefault();
   const t = $("ansInput").value.trim();
   if (!t) return;
-  send({ t: "ans", text: t });
+  sfx.send(); send({ t: "ans", text: t });
   $("ansInput").value = "";
 };
 $("doneBtn").onclick = () => send({ t: "done" });
