@@ -54,6 +54,9 @@ function distance(a, b, max) {
 
 const allowed = (n) => (n <= 4 ? 0 : n <= 7 ? 1 : n <= 11 ? 2 : 3);
 
+// endings of compound words that make sense on their own: "wood" for Firewood, "fish" for Goldfish
+const TAILS = ["wood", "berry", "fish", "bird", "house", "board", "ball", "cake", "bread", "corn", "flower", "boat", "paper", "brush", "stick", "glass", "shell", "stone", "water", "cream", "worm", "seed", "leaf"];
+
 const INDEX = new Map();
 function index(prompt) {
   let ix = INDEX.get(prompt.id);
@@ -82,6 +85,27 @@ function index(prompt) {
     }
   });
   for (const [k, i] of extra) if (i >= 0) { exact.set(k, i); list.push([k, i]); }
+  // the end of a longer answer counts as that answer: "wood" for Firewood, "peel" for Banana peel.
+  // Only when it isn't an answer of its own and just one answer ends that way ("ball" fits too many).
+  // Two kinds of ending: the last word of a two-word answer, and a known compound ending (fire|wood).
+  const tail = new Map();
+  const add = (t, i) => {
+    if (t.length < 4 || exact.has(t)) return;
+    const e = tail.get(t);
+    if (e === undefined) tail.set(t, i);
+    else if (e !== i) tail.set(t, -1);
+  };
+  prompt.answers.forEach((forms, i) => {
+    for (const f of forms) {
+      const w = words(f);
+      if (w.length === 2) add(single(w[1]), i);
+      if (w.length === 1) {
+        const k = key(f);
+        for (const t of TAILS) if (k.length - t.length >= 3 && k.endsWith(t)) add(t, i);
+      }
+    }
+  });
+  for (const [k, i] of tail) if (i >= 0) exact.set(k, i);
   ix = { exact, list };
   INDEX.set(prompt.id, ix);
   return ix;

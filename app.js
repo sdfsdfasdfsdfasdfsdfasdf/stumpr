@@ -6,7 +6,7 @@ import { startStage, SCENE_NAMES } from "./stage.js?v=7";
 import { createAmbience } from "./ambience.js?v=2";
 import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=8";
 import { ico } from "./icons.js?v=1";
-import { createRace, balloonSVG, TEAM_COLORS } from "./race.js?v=4";
+import { createRace, balloonSVG, TEAM_COLORS } from "./race.js?v=5";
 
 const params = new URLSearchParams(location.search);
 const API = params.get("api") || "https://api.stumpr.party";
@@ -116,6 +116,7 @@ const sfx = {
   ok: () => { tone(660, 0.08, "triangle"); tone(990, 0.1, "triangle", 0.1, 0.06); },
   no: () => tone(160, 0.18, "square", 0.06),
   tick: () => tone(1200, 0.04, "square", 0.04),
+  sec: () => tone(760, 0.025, "square", 0.018),
   go: () => [523, 659, 784].forEach((f, i) => tone(f, 0.14, "triangle", 0.12, i * 0.09)),
   tier: (t) => tone([330, 440, 554, 698, 880][t] || 440, 0.16, "triangle", 0.1),
   win: () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, 0.2, "triangle", 0.12, i * 0.12)),
@@ -590,7 +591,7 @@ function raceList(before, tags) {
   if (teamsOn(v)) return v.teams.map((t) => {
     const on = t.pids.map(P).filter(Boolean);
     return { id: "t" + t.id, name: TEAM_NAMES[t.id].replace("Team ", ""), color: TEAM_COLORS[t.id], score: before ? t.score - t.last : t.score,
-      looks: on.slice(0, 3).map((p) => p.look), more: on.length - 3, me: t.pids.includes(v.you), tag: tags ? tagFor(on.filter((p) => !p.left)) : null };
+      looks: on.slice(0, 3).map((p) => p.look), more: on.length - 3, me: t.pids.includes(v.you), members: on.map((p) => p.name).join(", "), tag: tags ? tagFor(on.filter((p) => !p.left)) : null };
   });
   return v.players.filter((p) => !p.left || p.score).map((p) => ({ id: p.id, name: p.name, color: COLORS[p.look.c] || COLORS[0], score: before ? p.score - (p.last || 0) : p.score,
     looks: [p.look], me: p.id === v.you, tag: tags ? tagFor([p]) : null }));
@@ -867,11 +868,14 @@ function renderPodium() {
   }
   $("podiumTitle").textContent = g.daily ? "Daily done" : "Game over";
   $("endHead").innerHTML = `<span class="rtags"><span class="rtag">${g.daily ? "Daily" : "Final results"}</span><small class="rcat">${g.rounds} rounds</small>${v.settings?.pack && PACKS[v.settings.pack] ? `<small class="rcat">${esc(PACKS[v.settings.pack].name)}</small>` : ""}</span><span class="rq">${esc(title)}</span>${sub ? `<small class="esub">${sub}</small>` : ""}`;
-  // your game, unless it was just you
-  const me = P(v.you), myPlace = place(ranked, v.you);
-  const gap = firsts[0] ? firsts[0].score - (me?.score || 0) : 0;
+  // your game, unless it was just you; in a team game, how your team did
+  const me = P(v.you), myTeam = tr && me ? v.teams.find((t) => t.id === me.team) : null;
+  const pool = myTeam ? v.teams : ranked, mine = myTeam || me;
+  const myPlace = myTeam ? 1 + v.teams.filter((t) => t.score > myTeam.score).length : place(ranked, v.you);
+  const gap = (myTeam ? tr.best : firsts[0]?.score || 0) - (mine?.score || 0);
+  const tied = myTeam ? tr.won.length > 1 : firsts.length > 1;
   const tc = ["", "q4", "q1", "q2"][myPlace] || "q3";
-  $("myGame").innerHTML = g.daily || ranked.length < 2 || !me ? "" : `<div class="mr ${tc}" style="animation-delay:1.9s">${stumpy(me.look, myPlace === 1 ? "wow" : myPlace <= 3 ? "happy" : "sad")}<div class="mrt"><small>Your game</small><b>${myPlace === 1 ? (firsts.length > 1 ? "Tied for 1st!" : "You won it!") : `${ordinal(myPlace)} of ${ranked.length}`}</b></div><em>${myPlace === 1 ? "Champion" : gap ? `${fmt(gap)} behind` : "So close"}</em><span class="mrp">${fmt(me.score)}</span></div>`;
+  $("myGame").innerHTML = g.daily || pool.length < 2 || !me ? "" : `<div class="mr ${tc}" style="animation-delay:1.9s">${stumpy(me.look, myPlace === 1 ? "wow" : myPlace <= 3 ? "happy" : "sad")}<div class="mrt"><small>${myTeam ? `Your team: ${TEAM_NAMES[myTeam.id]}` : "Your game"}</small><b>${myPlace === 1 ? (tied ? "Tied for 1st!" : myTeam ? "Your team won!" : "You won it!") : `${ordinal(myPlace)} of ${pool.length}`}</b></div><em>${myPlace === 1 ? "Champion" : gap ? `${fmt(gap)} behind` : "So close"}</em><span class="mrp">${fmt(mine.score)}</span></div>`;
   renderScores($("finalScores"), false);
   $("bestTitle").textContent = g.daily ? "Your rarest finds" : "Big Brain moments";
   $("bestList").innerHTML = g.best.length ? g.best.map((b) => `<li><b>“${esc(b.text)}”</b>${g.daily ? "" : esc(P(b.pid)?.name || "?") + " · "}${esc(b.q)}</li>`).join("") : `<li class="note">${g.daily ? "No rare ones today. Go deeper tomorrow!" : "No lone deep cuts this game."}</li>`;
@@ -952,7 +956,8 @@ function frame() {
     $("timerBar").parentElement.classList.toggle("hurry", hurry);
     $("timeLeft").textContent = s; $("timeLeft").classList.toggle("hurry", hurry);
     if ($("timerNum").textContent !== String(s)) $("timerNum").textContent = s;
-    if (hurry && s !== lastTick && s > 0) { lastTick = s; sfx.tick(); }
+    // a soft beep every second, and the sharper tick for the last few
+    if (view.phase === "play" && s !== lastTick && s > 0) { const first = lastTick === null || lastTick < s; lastTick = s; if (!first) hurry ? sfx.tick() : sfx.sec(); }
   }
   if (view.phase === "lobby" && view.kind === "quick") waitTick();
   if (view.phase === "podium" && view.kind === "quick" && startsAt) $("podiumNote").textContent = `Next game in ${Math.max(0, Math.ceil((startsAt - performance.now()) / 1000))}s`;

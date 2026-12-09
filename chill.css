@@ -261,3 +261,14 @@ select option { background: var(--paper); color: var(--cream); }
 .race-cv { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .race.live .bal { transition: left 1s, transform .6s; }
 .race.live .bal.rise .bob { animation: none; }
+
+/* v49: "(you)" under your own balloon (or your team's), and who's on each team under a team balloon */
+.bal .lbl .you { display: block; visibility: hidden; font-family: "Press Start 2P", monospace; font-size: 7px; color: #ffd23f; margin-top: 3px; }
+.bal.me .lbl .you { visibility: visible; }
+.bal .lbl .mem { width: max-content; max-width: 150px; margin-top: 3px; position: relative; left: 50%; transform: translateX(-50%); font-family: "Jersey 15", monospace; font-size: 15px; line-height: 1; color: #fff6e6; opacity: .8;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
+.bal .lbl .mem[hidden] { display: none; }
+.race.big .bal .lbl .mem { max-width: 190px; font-size: 17px; }
+/* the end-of-game layout makes room for the "(you)" line and, on team balloons, the player names */
+.race .bal { --bh: calc(var(--bw) * 2.1 + 46px); }
+.race.teams .bal { --bh: calc(var(--bw) * 2.1 + 80px); }

@@ -70,7 +70,7 @@ export function createRace(el) {
       <div class="env"></div><span class="burn">${ico("fire")}</span><span class="blaze">${ico("fire")}${ico("fire")}${ico("fire")}</span>
       <div class="basket"><span class="heads"></span><span class="tag"></span></div>
       <span class="trail"><i></i><i></i><i></i></span>
-      <div class="lbl"><b></b><small></small></div></div>`;
+      <div class="lbl"><b></b><small></small><span class="you">(you)</span><span class="mem"></span></div></div>`;
     box.append(node);
     node._s = node._from = node._to = b.score;
     nodes.set(b.id, node);
@@ -171,8 +171,10 @@ export function createRace(el) {
       const H = sky.clientHeight || 280;
       const bw = Math.round(Math.max(24, Math.min(opts.big ? 72 : 60, (w / n) * 0.74, (H * 0.45 - 36) / 2.1)));
       el.style.setProperty("--bw", bw + "px");
-      bh = bw * 2.1 + 36;
+      // room for the name, score, "(you)" and, on a team balloon, who is on it
+      bh = bw * 2.1 + 46 + (list.some((b) => b.members) ? 34 : 0);
       el.classList.toggle("crowded", w / n < 70);
+      el.classList.toggle("teams", list.some((b) => b.members));
       const scores = list.map((b) => b.score);
       const top = Math.max(0, ...scores), low = Math.min(...scores, top);
       for (const [id, node] of nodes) if (!list.some((b) => b.id === id)) { node.remove(); nodes.delete(id); }
@@ -196,6 +198,8 @@ export function createRace(el) {
         }
         node.querySelector(".lbl b").textContent = b.name;
         node.querySelector(".lbl small").textContent = fmt(b.score);
+        const mem = node.querySelector(".mem");
+        mem.textContent = b.members || ""; mem.hidden = !b.members;
         node.querySelector(".tag").innerHTML = b.tag ?? "";
         node.querySelector(".tag").hidden = b.tag == null || b.tag === "";
         // a "+500" floats off the balloon when its score goes up
