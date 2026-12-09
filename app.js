@@ -6,7 +6,7 @@ import { startStage, SCENE_NAMES } from "./stage.js?v=7";
 import { createAmbience } from "./ambience.js?v=2";
 import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=8";
 import { ico } from "./icons.js?v=1";
-import { createRace, balloonSVG, TEAM_COLORS } from "./race.js?v=3";
+import { createRace, balloonSVG, TEAM_COLORS } from "./race.js?v=4";
 
 const params = new URLSearchParams(location.search);
 const API = params.get("api") || "https://api.stumpr.party";
@@ -622,7 +622,7 @@ function renderFinale(fresh) {
     finale.update(raceList(false).map((b) => ({ ...b, score: 0 })), { big: true, quiet: true, still: true });
     // everyone shoots up to their final score, then the losers crash and the top 3 line up
     setTimeout(() => { if (view?.phase === "podium") finale.update(raceList(false), { big: true, quiet: true }); }, 420);
-    setTimeout(() => { if (view?.phase === "podium") { finale.finish(); tone(180, 0.25, "square", 0.04); } }, 2700);
+    setTimeout(() => { if (view?.phase === "podium") { finale.finish(); tone(180, 0.25, "square", 0.04); } }, 3200);
   } else if (performance.now() >= finaleAt) finale.update(raceList(false), { big: true, quiet: true });
 }
 
@@ -843,7 +843,7 @@ function renderPodium() {
   if (fresh) {
     $("stage").innerHTML = "";
     const won = tr ? tr.mine && tr.won.length === 1 : place(ranked, v.you) === 1 && ranked.length > 1;
-    setTimeout(() => { if (view?.phase !== "podium") return; if (won) { confetti(); sfx.win(); } else { confetti(50); sfx.go(); } }, 3400);
+    setTimeout(() => { if (view?.phase !== "podium") return; if (won) { confetti(); sfx.win(); } else { confetti(50); sfx.go(); } }, 3900);
     const myScore = P(v.you)?.score || 0;
     celebrate(record((s) => {
       s.games = (s.games || 0) + 1;

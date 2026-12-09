@@ -1,6 +1,7 @@
 // The balloon race: every player (or every team) is a hot-air balloon, and the more points you have
 // the higher you float. The highest balloon is winning. Balloons keep their place left to right
-// so nobody jumps around; only the height changes, and it glides when the scores come in.
+// so nobody jumps around. The sky works like a camera following the race: when points land,
+// clouds, stars and the points ruler slide past, so you can see everyone climb.
 import { stumpy } from "./avatar.js?v=9";
 import { ico } from "./icons.js?v=1";
 
@@ -42,23 +43,36 @@ export function balloonSVG(col) {
 const fmt = (n) => Number(n || 0).toLocaleString("en-US");
 
 const ORD = ["", "1st", "2nd", "3rd"];
+const MIN_SPAN = 600; // the sky always shows at least this many points from bottom to top
+const RISE_MS = 2600;  // how long a climb takes when points land
+const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const lerp = (a, b, k) => a + (b - a) * k;
+// steady pseudo-random numbers, so a cloud at a given height always sits in the same spot
+const hash = (n) => { let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
+// a round number of points between ruler marks, so 3 or 4 marks fit in the sky
+const STEPS = [250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000, 250000];
+const stepFor = (span) => STEPS.find((s) => s >= span / 3.5) || STEPS[STEPS.length - 1];
 
 export function createRace(el) {
-  el.innerHTML = `<div class="race-sky"><div class="race-clouds"><i></i><i></i><i></i><i></i></div><div class="race-bals"></div><div class="race-ground"></div></div>`;
-  const box = el.querySelector(".race-bals");
+  el.innerHTML = `<div class="race-sky"><canvas class="race-cv" aria-hidden="true"></canvas><div class="race-bals"></div></div>`;
+  el.classList.add("live");
+  const sky = el.querySelector(".race-sky"), box = el.querySelector(".race-bals"), cv = el.querySelector(".race-cv");
+  const x = cv.getContext("2d");
   let nodes = new Map(), last = [], finished = false;
+  // the camera: which points sit at the bottom and top of the sky; it glides from one view to the next
+  let cam = { low: 0, top: MIN_SPAN }, camFrom = { ...cam }, camTo = { ...cam }, t0 = 0, moving = false, bh = 120;
 
   function make(b) {
     const node = document.createElement("div");
     node.className = "bal";
-    node.style.setProperty("--y", "0");
     node.innerHTML = `<div class="bob" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s">
       <span class="crown">${ico("crown")}</span><span class="win">Winner</span><span class="rank"></span><span class="plus"></span>
       <div class="env"></div><span class="burn">${ico("fire")}</span><span class="blaze">${ico("fire")}${ico("fire")}${ico("fire")}</span>
       <div class="basket"><span class="heads"></span><span class="tag"></span></div>
       <span class="trail"><i></i><i></i><i></i></span>
-      <div class="lbl"><b></b><small></small></div></div><span class="dust"><i></i><i></i><i></i></span>`;
+      <div class="lbl"><b></b><small></small></div></div>`;
     box.append(node);
+    node._s = node._from = node._to = b.score;
     nodes.set(b.id, node);
     return node;
   }
@@ -66,8 +80,86 @@ export function createRace(el) {
   // a balloon going up fires its burner and leaves a little trail behind
   function lift(node) {
     node.classList.remove("rise"); void node.offsetWidth; node.classList.add("rise");
-    clearTimeout(node._rise); node._rise = setTimeout(() => node.classList.remove("rise"), 1700);
+    clearTimeout(node._rise); node._rise = setTimeout(() => node.classList.remove("rise"), RISE_MS);
   }
+
+  // where on screen (px up from the bottom of the sky) a number of points sits right now
+  const room = () => Math.max(40, sky.clientHeight - bh - 40);
+  const toY = (pts) => 12 + ((pts - cam.low) / (cam.top - cam.low)) * room();
+
+  function frame(now) {
+    let k = 1;
+    if (moving) {
+      k = ease(Math.min(1, (now - t0) / RISE_MS));
+      cam = { low: lerp(camFrom.low, camTo.low, k), top: lerp(camFrom.top, camTo.top, k) };
+      if (k >= 1) moving = false;
+    }
+    if (!finished) for (const node of nodes.values()) {
+      node._s = lerp(node._from, node._to, k);
+      node.style.bottom = Math.max(12, toY(node._s)).toFixed(1) + "px";
+    }
+    draw(now);
+  }
+
+  // the sky behind the balloons: far stars that drift slowly, clouds and ruler marks fixed to heights
+  // in points, and the ground at zero; all of it slides down as the camera climbs
+  function draw(now) {
+    const W = sky.clientWidth, H = sky.clientHeight;
+    if (!W || !H) return;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    x.clearRect(0, 0, W, H);
+    const span = cam.top - cam.low, step = stepFor(span), px = room() / span;
+    // a ruler mark lines up with the bottom of the baskets at that score (the name label sits under it)
+    const lblH = box.querySelector(".lbl")?.offsetHeight || 30;
+    const screenY = (pts) => H - toY(pts) - lblH - 2;
+    // stars, at half speed so they feel far away
+    for (let j = Math.floor((cam.low * 0.5) / 400) - 2, end = Math.ceil((cam.top * 0.5) / 400) + 2; j <= end; j++) {
+      for (let s = 0; s < 3; s++) {
+        const y = H - 8 - (j * 400 + hash(j * 7 + s) * 400 - cam.low * 0.5) * px;
+        if (y < -4 || y > H) continue;
+        x.fillStyle = `rgba(255,246,230,${0.25 + hash(j * 13 + s) * 0.35})`;
+        const sz = hash(j * 3 + s) < 0.2 ? 3 : 2;
+        x.fillRect(Math.round(hash(j * 31 + s) * W), Math.round(y), sz, sz);
+      }
+    }
+    // the points ruler down the left edge
+    x.font = '8px "Press Start 2P", monospace';
+    x.textBaseline = "middle";
+    // (the podium places balloons by rank, not points, so the ruler goes away at the end)
+    if (!finished) for (let v = Math.ceil(cam.low / step) * step; v <= cam.top + step; v += step) {
+      const y = Math.round(screenY(v));
+      if (y < 8 || y > H - 8) continue;
+      x.fillStyle = "rgba(255,246,230,.16)";
+      for (let i = 34; i < W - 8; i += 12) x.fillRect(i, y, 6, 2);
+      x.fillStyle = "rgba(255,246,230,.42)";
+      x.fillText(v >= 1000 ? (v / 1000) + "k" : String(v), 6, y + 1);
+    }
+    // clouds, two to each step of height, drifting sideways
+    for (let j = Math.floor(cam.low / step) * 2 - 2, end = Math.ceil(cam.top / step) * 2 + 2; j <= end; j++) {
+      const y = Math.round(screenY((j * step) / 2 + hash(j * 5) * step * 0.3));
+      if (y < -20 || y > H + 10) continue;
+      const w = 30 + Math.round(hash(j * 11) * 40), sp = 6 + hash(j * 17) * 10;
+      const cx = Math.round(((hash(j * 23) * (W + 160) + (now / 1000) * sp) % (W + 160)) - 80);
+      x.fillStyle = "rgba(255,255,255,.07)";
+      x.fillRect(cx, y, w, 8); x.fillRect(cx + Math.round(w * 0.2), y - 8, Math.round(w * 0.5), 8);
+    }
+    // the ground at zero points; once everyone has climbed it scrolls away below
+    const gy = Math.round(H - toY(0) + 2);
+    if (gy < H + 2) {
+      x.fillStyle = "#3a2858"; x.fillRect(0, gy, W, H - gy + 2);
+      for (let i = 0; i < W; i += 16) { x.fillStyle = "#5c4278"; x.fillRect(i, gy, 8, 6); x.fillStyle = "#4a3062"; x.fillRect(i + 8, gy, 8, 6); }
+    }
+  }
+
+  // one loop for the whole race: fast while climbing, a slow drift otherwise, nothing when off screen
+  let lastDraw = 0;
+  (function loop(now) {
+    requestAnimationFrame(loop);
+    if (!el.isConnected || !el.getClientRects().length) return;
+    if (!moving && now - lastDraw < 90) return;
+    lastDraw = now;
+    frame(now);
+  })(0);
 
   return {
     // list: [{ id, name, color, score, looks: [look…], more, me, tag }]
@@ -75,22 +167,24 @@ export function createRace(el) {
       last = list;
       const n = Math.max(1, list.length);
       const w = box.clientWidth || el.clientWidth || 600;
-      const bw = Math.round(Math.max(26, Math.min(opts.big ? 72 : 60, (w / n) * 0.74)));
+      // balloons never take more than 45% of the sky, so there is always room to climb
+      const H = sky.clientHeight || 280;
+      const bw = Math.round(Math.max(24, Math.min(opts.big ? 72 : 60, (w / n) * 0.74, (H * 0.45 - 36) / 2.1)));
       el.style.setProperty("--bw", bw + "px");
+      bh = bw * 2.1 + 36;
       el.classList.toggle("crowded", w / n < 70);
-      // heights use the whole sky: the lowest score sits at the bottom, the highest at the top,
-      // so even a few hundred points between two players is a gap you can see
       const scores = list.map((b) => b.score);
       const top = Math.max(0, ...scores), low = Math.min(...scores, top);
       for (const [id, node] of nodes) if (!list.some((b) => b.id === id)) { node.remove(); nodes.delete(id); }
+      let changed = false;
       list.forEach((b, i) => {
         const node = nodes.get(b.id) || make(b);
         if (!finished) {
           node.style.left = ((i + 0.5) / n) * 100 + "%";
-          const y = top === low ? (top > 0 ? 0.5 : 0) : b.score <= 0 ? 0 : (b.score - low) / (top - low);
-          if (node.dataset.y !== undefined && y > +node.dataset.y + 0.02 && !opts.still) lift(node);
-          node.dataset.y = y;
-          node.style.setProperty("--y", y.toFixed(3));
+          if (b.score !== node._to) {
+            if (b.score > node._to && !opts.still) lift(node);
+            node._from = node._s; node._to = b.score; changed = true;
+          }
           node.classList.toggle("lead", top > 0 && b.score === top);
         }
         node.classList.toggle("me", !!b.me);
@@ -113,13 +207,23 @@ export function createRace(el) {
         }
         node.dataset.score = b.score;
       });
+      if (finished) return;
+      // the new view: lowest balloon at the bottom, highest at the top, never squeezed below MIN_SPAN points
+      const want = { low, top: Math.max(top, low + MIN_SPAN) };
+      if (changed || want.low !== camTo.low || want.top !== camTo.top) {
+        camFrom = { ...cam }; camTo = want; t0 = performance.now(); moving = true;
+        // the very first view, or a quiet update, just jumps there
+        if (opts.still) { cam = { ...want }; for (const node of nodes.values()) node._s = node._from = node._to; moving = false; }
+      }
+      frame(performance.now());
     },
-    // the end of a game: everyone outside the top 3 crashes to the ground (with 3 or fewer, just
-    // last place does), and the rest line up in the sky as a podium, the winner in the middle
+    // the end of a game: everyone outside the top 3 crashes (with 3 or fewer, just last place does),
+    // and the rest line up in the sky as a podium, the winner in the middle
     finish() {
       if (finished || !last.length) return;
       finished = true;
-      const place = (b) => 1 + last.filter((x) => x.score > b.score).length;
+      el.classList.remove("live");
+      const place = (b) => 1 + last.filter((o) => o.score > b.score).length;
       const ranked = [...last].sort((a, b) => b.score - a.score);
       const n = ranked.length, lastPlace = place(ranked[n - 1]);
       const keep = ranked.filter((b) => place(b) <= 3 && !(n <= 3 && n > 1 && place(b) === lastPlace && lastPlace > 1)).slice(0, 3);
@@ -129,17 +233,25 @@ export function createRace(el) {
         if (!node) return;
         const i = keep.indexOf(b);
         node.classList.remove("rise", "lead");
-        if (i < 0) { node.classList.add("crash"); node.style.setProperty("--y", "0"); return; }
+        // hand the height over to the stylesheet so the podium and the crashes can glide from here
+        const from = node.style.bottom;
+        node.style.setProperty("--y", i < 0 ? "0" : String(SLOT[i].y));
+        node.style.bottom = from;
+        void node.offsetWidth;
+        node.style.removeProperty("bottom");
+        if (i < 0) { node.classList.add("crash"); return; }
         const pl = place(b);
         node.classList.add("podi", "podi" + (i + 1));
         node.classList.toggle("winner", pl === 1);
         node.classList.toggle("lead", pl === 1);
         node.querySelector(".rank").textContent = ORD[pl] || "";
         node.style.left = SLOT[i].x + "%";
-        node.style.setProperty("--y", String(SLOT[i].y));
       });
     },
     // start over, everyone back on the ground
-    reset() { box.innerHTML = ""; nodes = new Map(); last = []; finished = false; },
+    reset() {
+      box.innerHTML = ""; nodes = new Map(); last = []; finished = false; el.classList.add("live");
+      cam = { low: 0, top: MIN_SPAN }; camFrom = { ...cam }; camTo = { ...cam }; moving = false;
+    },
   };
 }
