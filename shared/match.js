@@ -35,13 +35,14 @@ export function key(text) {
 // how many single-letter edits (with swaps of neighbours) turn a into b, giving up past max
 function distance(a, b, max) {
   if (Math.abs(a.length - b.length) > max) return max + 1;
-  const d = [];
+  const d = [], long = Math.min(a.length, b.length) >= 7;
   for (let i = 0; i <= a.length; i++) d.push([i]);
   for (let j = 1; j <= b.length; j++) d[0][j] = j;
   for (let i = 1; i <= a.length; i++) {
     let low = Infinity;
     for (let j = 1; j <= b.length; j++) {
-      const c = a[i - 1] === b[j - 1] ? 0 : 1;
+      // in a long word m and n mixed up is free: they sound alike and sit side by side ("sonbero")
+      const c = a[i - 1] === b[j - 1] || (long && (a[i - 1] + b[j - 1] === "mn" || a[i - 1] + b[j - 1] === "nm")) ? 0 : 1;
       let v = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
       if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, d[i - 2][j - 2] + 1);
       d[i][j] = v;
