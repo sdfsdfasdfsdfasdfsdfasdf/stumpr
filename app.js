@@ -486,9 +486,9 @@ function renderLobby() {
   const mode = ["many", "twist"].includes(s.mode) ? s.mode : "one"; timeOptions(mode === "many" ? "many" : "one");
   const M = MODES[mode];
   $("mcIco").innerHTML = ico(M.icon); $("mcName").textContent = M.name; $("mcHow").textContent = M.how;
-  $("mcFacts").innerHTML = [PACKS[s.pack]?.name || "", `${s.rounds} rounds`, `${mode !== "many" ? s.oneTime || 15 : s.time}s each`, nTeams ? `${nTeams} teams` : ""].filter(Boolean).map((f) => `<span>${esc(f)}</span>`).join("");
+  $("mcFacts").innerHTML = [PACKS[s.pack]?.name || "", `${s.rounds} rounds`, `${mode !== "many" ? s.oneTime || 20 : s.time}s each`, nTeams ? `${nTeams} teams` : ""].filter(Boolean).map((f) => `<span>${esc(f)}</span>`).join("");
   $("modeCard").dataset.mode = mode;
-  for (const [id, val] of [["setMode", mode], ["setPack", s.pack], ["setRounds", s.rounds], ["setTime", mode !== "many" ? s.oneTime || 15 : s.time]]) { $(id).value = String(val); $(id).disabled = !host || quick; }
+  for (const [id, val] of [["setMode", mode], ["setPack", s.pack], ["setRounds", s.rounds], ["setTime", mode !== "many" ? s.oneTime || 20 : s.time]]) { $(id).value = String(val); $(id).disabled = !host || quick; }
   $("setTeams").value = String(s.teams || 0); $("setTeams").disabled = !host;
   $("teamsWrap").hidden = !["party", "solo"].includes(v.kind);
   $("setOpen").checked = v.open; $("setOpen").disabled = !host;
@@ -638,6 +638,10 @@ function renderPlay() {
     $("ansInput").placeholder = g.one ? (g.type === "hive" ? "What will everyone say?" : "Your one rarest answer…") : g.type === "hive" ? "Your 3 most obvious answers…" : "Type an answer, press Enter";
     setTimeout(() => $("ansInput").focus(), 30);
   }
+  // one-answer rounds: a big sign over the answer box until you've locked in, so nobody wastes it
+  const lockedNow = g.one && g.mine.some((a) => a.ok);
+  $("oneWarn").hidden = !g.one || lockedNow;
+  if (g.one && fresh) $("oneWarn").innerHTML = `${ico("one")}<div><b>Only one answer!</b><small>${g.type === "hive" ? "Pick what you think everyone will say" : "Your first real answer locks in. Pick your rarest"}</small></div>`;
   const old = prev?.game?.mine?.length ?? 0;
   if (!fresh && g.mine.length > old) {
     const last = g.mine.at(-1);

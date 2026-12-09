@@ -240,3 +240,14 @@ select option { background: var(--paper); color: var(--cream); }
 @keyframes smoke { from { transform: translateY(0); opacity: .9; } to { transform: translateY(-46px); opacity: 0; } }
 .bal.crash .crown, .bal.crash .plus, .bal.crash .tag { display: none; }
 @media (prefers-reduced-motion: reduce) { .bal .blaze .ico, .bal.crash .trail i { animation: none; } }
+
+/* v47: the big "only one answer" sign over the answer box in one-answer rounds */
+.onewarn { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 10px auto 4px; max-width: 640px; padding: 12px 18px;
+  background: #ffd23f; color: #1a1024; box-shadow: 0 0 0 3px #1a1024, 0 0 0 6px #ffd23f; animation: warnin .5s steps(4) both, warnpulse 1.2s steps(2) .5s 3; }
+.onewarn[hidden] { display: none; }
+.onewarn .ico { width: 40px; height: 40px; flex: none; }
+.onewarn b { display: block; font-family: "Press Start 2P", monospace; font-size: clamp(13px, 2.6vw, 18px); font-weight: normal; letter-spacing: 1px; }
+.onewarn small { display: block; margin-top: 6px; font-family: "Jersey 15", monospace; font-size: 19px; }
+@keyframes warnin { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes warnpulse { 50% { box-shadow: 0 0 0 3px #1a1024, 0 0 0 9px #ff8a3d; } }
+@media (prefers-reduced-motion: reduce) { .onewarn { animation: none; } }
