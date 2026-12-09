@@ -1,10 +1,12 @@
-import { Room, freshState, dailyNumber, LOOKS } from "./shared/room.js";
+import { Room, freshState, dailyNumber, LOOKS, TEAM_NAMES } from "./shared/room.js";
 import { PACKS, TIERS, PROMPTS } from "./shared/prompts.js";
 import { createMusic } from "./music.js?v=12";
 import { stumpy, COLORS, TOPS } from "./avatar.js?v=9";
 import { startStage, SCENE_NAMES } from "./stage.js?v=7";
 import { createAmbience } from "./ambience.js?v=1";
 import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=8";
+import { ico } from "./icons.js?v=1";
+import { createRace, balloonSVG, TEAM_COLORS } from "./race.js?v=1";
 
 const params = new URLSearchParams(location.search);
 const API = params.get("api") || "https://api.stumpr.party";
@@ -25,11 +27,14 @@ store(localStorage, "stumpr.look", JSON.stringify(look));
 
 /* ---------- little things ---------- */
 
-function toast(text) {
+// a short message at the top; give an icon name to put one of our pixel icons in front
+function toast(text, icon) {
   const t = $("toast");
-  t.textContent = text; t.classList.add("on");
+  t.innerHTML = (icon ? ico(icon) + " " : "") + esc(text); t.classList.add("on");
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2600);
 }
+// icons placed in the page itself
+$$("[data-ico]").forEach((e) => (e.innerHTML = ico(e.dataset.ico)));
 
 // the background: small crisp "?" glyphs in the game's colours, plus twinkling pixel stars
 const SKY = ["#ffd23f", "#ff4f9a", "#38b6ff", "#3ddc97", "#9b6bff"];
@@ -200,7 +205,7 @@ drawMe();
 
 $("tierLegend").innerHTML = TIERS.map((t, i) => `<div class="tier t${i}"><b>${t.name}</b>${fmt(t.pts)}</div>`).join("") + `<div class="tier shared"><b>Shared ×3</b>÷ 3</div>`;
 const day = dailyNumber(Date.now());
-$("dailyNo").textContent = `#${day}` + (store(localStorage, "stumpr.daily." + day) ? " · played ✓" : "") + (stats().streak > 1 && stats().lastDaily >= day - 1 ? ` · 🔥${stats().streak}` : "");
+$("dailyNo").innerHTML = `#${day}` + (store(localStorage, "stumpr.daily." + day) ? " · played ✓" : "") + (stats().streak > 1 && stats().lastDaily >= day - 1 ? ` · ${ico("fire")}${stats().streak}` : "");
 
 function needName() {
   if ($("name").value.trim()) return false;
@@ -253,8 +258,8 @@ $("find").onclick = async () => {
   modal(`<h2>Open rooms</h2><div class="roomlist" id="roomList"><p class="note">Looking…</p></div>`);
   try {
     const { open } = await api("/rooms");
-    $("roomList").innerHTML = open.length ? open.map((r) => `<button data-code="${r.code}"><span><b>${esc(r.name || "A room")}'s room</b><small>${(MODES[r.mode] || MODES.one).icon} ${(MODES[r.mode] || MODES.one).name} · ${esc(PACKS[r.pack]?.name || "")} · ${r.waiting ? "waiting to start" : "mid-game, join in"}</small></span><span>${r.count} 👥</span></button>`).join("")
-      : `<div class="noroom"><p>No open rooms right now.</p><p class="note">Jump into quick play, or start a room and invite your friends.</p><div class="row"><button class="btn go" data-go="quick" type="button">▶ Quick play</button><button class="btn" data-go="create" type="button">🎉 Make a room</button></div></div>`;
+    $("roomList").innerHTML = open.length ? open.map((r) => `<button data-code="${r.code}"><span><b>${esc(r.name || "A room")}'s room</b><small>${ico((MODES[r.mode] || MODES.one).icon)} ${(MODES[r.mode] || MODES.one).name} · ${esc(PACKS[r.pack]?.name || "")} · ${r.waiting ? "waiting to start" : "mid-game, join in"}</small></span><span>${ico("people")} ${r.count}</span></button>`).join("")
+      : `<div class="noroom"><p>No open rooms right now.</p><p class="note">Jump into quick play, or start a room and invite your friends.</p><div class="row"><button class="btn go" data-go="quick" type="button">▶ Quick play</button><button class="btn" data-go="create" type="button">${ico("balloon")} Make a room</button></div></div>`;
     $$("#roomList [data-code]").forEach((b) => (b.onclick = () => { closeModal(); goServer(async () => b.dataset.code, false); }));
     // the room-card look is for rooms only, so the two buttons keep their own colours
     $("roomList").classList.toggle("roomlist", open.length > 0);
@@ -282,12 +287,12 @@ function customise() {
   const draw = () => {
     const lockC = (i) => lockFor("c", i), lockT = (i) => lockFor("t", i);
     modal(`<h2>Your look</h2><div class="preview">${stumpy(look, "wow")}</div>
-      <b>Colour</b><div class="swatches">${COLORS.map((c, i) => `<button style="background:${c}" data-c="${i}" class="${i === look.c ? "on" : ""} ${lockC(i) ? "locked" : ""}" title="${lockC(i) ? "🔒 " + esc(lockC(i).how) : "Colour"}" aria-label="Colour ${i + 1}${lockC(i) ? ", locked" : ""}"></button>`).join("")}</div>
-      <b>Top</b><div class="picker">${TOPS.map((n, i) => `<button data-t="${i}" class="${i === look.t ? "on" : ""} ${lockT(i) ? "locked" : ""}" title="${lockT(i) ? "🔒 " + esc(lockT(i).how) : n}">${stumpy({ c: look.c, t: i })}${lockT(i) ? `<span class="lock">🔒</span>` : ""}</button>`).join("")}</div>
-      <p class="note">🔒 Locked pieces unlock with achievements. Tap one to see how.</p>
+      <b>Colour</b><div class="swatches">${COLORS.map((c, i) => `<button style="background:${c}" data-c="${i}" class="${i === look.c ? "on" : ""} ${lockC(i) ? "locked" : ""}" title="${lockC(i) ? "Locked: " + esc(lockC(i).how) : "Colour"}" aria-label="Colour ${i + 1}${lockC(i) ? ", locked" : ""}"></button>`).join("")}</div>
+      <b>Top</b><div class="picker">${TOPS.map((n, i) => `<button data-t="${i}" class="${i === look.t ? "on" : ""} ${lockT(i) ? "locked" : ""}" title="${lockT(i) ? "Locked: " + esc(lockT(i).how) : n}">${stumpy({ c: look.c, t: i })}${lockT(i) ? `<span class="lock">${ico("lock")}</span>` : ""}</button>`).join("")}</div>
+      <p class="note">${ico("lock")} Locked pieces unlock with achievements. Tap one to see how.</p>
       <button class="btn go" id="lookDone" type="button" style="width:100%">Looking good</button>`);
-    $$("#modalBody [data-c]").forEach((b) => (b.onclick = () => { const l = lockC(+b.dataset.c); if (l) return toast(`🔒 ${l.name}: ${l.how}`); look = { ...look, c: +b.dataset.c }; save(); draw(); }));
-    $$("#modalBody [data-t]").forEach((b) => (b.onclick = () => { const l = lockT(+b.dataset.t); if (l) return toast(`🔒 ${l.name}: ${l.how}`); look = { ...look, t: +b.dataset.t }; save(); draw(); }));
+    $$("#modalBody [data-c]").forEach((b) => (b.onclick = () => { const l = lockC(+b.dataset.c); if (l) return toast(`${l.name}: ${l.how}`, "lock"); look = { ...look, c: +b.dataset.c }; save(); draw(); }));
+    $$("#modalBody [data-t]").forEach((b) => (b.onclick = () => { const l = lockT(+b.dataset.t); if (l) return toast(`${l.name}: ${l.how}`, "lock"); look = { ...look, t: +b.dataset.t }; save(); draw(); }));
     $("lookDone").onclick = closeModal;
   };
   const save = () => { store(localStorage, "stumpr.look", JSON.stringify(look)); drawMe(); send({ t: "look", look }); };
@@ -304,33 +309,33 @@ function celebrate(fresh) {
   showAchCount();
   fresh.forEach((a, i) => setTimeout(() => {
     const prize = a.gives.t !== undefined ? TOPS[a.gives.t] : "a new colour";
-    toast(`🏆 Achievement: ${a.name} · unlocked ${prize}`); confetti(70); sfx.win();
+    toast(`Achievement: ${a.name} · unlocked ${prize}`, "trophy"); confetti(70); sfx.win();
   }, 1400 + i * 2800));
 }
 $("achBtn").onclick = () => {
   const s = stats();
-  modal(`<h2>🏆 Achievements</h2><p class="note">Saved on this device. Each one unlocks something to wear.</p><div class="achs">${ACHIEVEMENTS.map((a) => {
+  modal(`<h2>${ico("trophy")} Achievements</h2><p class="note">Saved on this device. Each one unlocks something to wear.</p><div class="achs">${ACHIEVEMENTS.map((a) => {
     const [have, need] = a.need(s), ok = have >= need;
     const prize = a.gives.t !== undefined ? stumpy({ c: look.c, t: a.gives.t }) : stumpy({ c: a.gives.c, t: look.t });
-    return `<div class="ach ${ok ? "ok" : ""}"><div class="prize">${prize}</div><div><b>${ok ? "✅" : "🔒"} ${esc(a.name)}</b><small>${esc(a.how)}</small>${ok ? "" : `<i style="--p:${Math.min(1, have / need)}"></i><small>${fmt(Math.min(have, need))} / ${fmt(need)}</small>`}</div></div>`;
+    return `<div class="ach ${ok ? "ok" : ""}"><div class="prize">${prize}</div><div><b>${ico(ok ? "check" : "lock")} ${esc(a.name)}</b><small>${esc(a.how)}</small>${ok ? "" : `<i style="--p:${Math.min(1, have / need)}"></i><small>${fmt(Math.min(have, need))} / ${fmt(need)}</small>`}</div></div>`;
   }).join("")}</div>`);
 };
 
-$("howBtn").onclick = () => modal(`<h2>❓ How to play</h2><div class="howto">
+$("howBtn").onclick = () => modal(`<h2>${ico("question")} How to play</h2><div class="howto">
   <h3>The idea</h3>
   <p>Everyone gets the same prompt, like <em>“Name a fruit”</em>. Give a right answer that <b>nobody else</b> thinks of. Wrong guesses are free, so keep trying until one counts.</p>
   <h3>Points</h3>
   <div class="howtiers">${TIERS.map((t, i) => `<span class="q${i}">${t.name} <b>${fmt(t.pts)}</b></span>`).join("")}</div>
   <p>The more obvious the answer, the less it's worth. If others said it too, you split the points. Spelled it a bit wrong? We'll ask <em>“Did you mean…?”</em> and count it.</p>
   <h3>Modes</h3>
-  ${Object.values(MODES).map((m) => `<div class="howmode"><span>${m.icon}</span><div><b>${m.name}</b><p>${m.how}</p></div></div>`).join("")}
+  ${Object.values(MODES).map((m) => `<div class="howmode"><span>${ico(m.icon)}</span><div><b>${m.name}</b><p>${m.how}</p></div></div>`).join("")}
   <h3>Where to play</h3>
   <ul class="howwhere">
     <li><b>▶ Quick Play</b> drops you into a public game, one already going if there is one.</li>
-    <li><b>🧩 Daily</b> is one puzzle a day, the same for everyone.</li>
-    <li><b>🤖 Bots</b> is practice on your own.</li>
-    <li><b>🎉 Party</b> makes a private room. Send friends the code or invite link.</li>
-    <li><b>🔍 Browse</b> lists open rooms you can join.</li>
+    <li><b>${ico("puzzle")} Daily</b> is one puzzle a day, the same for everyone.</li>
+    <li><b>${ico("robot")} Bots</b> is practice on your own.</li>
+    <li><b>${ico("balloon")} Party</b> makes a private room. Send friends the code or invite link.</li>
+    <li><b>${ico("search")} Browse</b> lists open rooms you can join.</li>
   </ul>
 </div>`);
 
@@ -387,7 +392,7 @@ function goHome() {
   document.body.classList.remove("solo-daily");
   show("home");
   history.replaceState(null, "", location.pathname + (offline ? "?local" : ""));
-  $("dailyNo").textContent = `#${day}` + (store(localStorage, "stumpr.daily." + day) ? " · played ✓" : "") + (stats().streak > 1 && stats().lastDaily >= day - 1 ? ` · 🔥${stats().streak}` : "");
+  $("dailyNo").innerHTML = `#${day}` + (store(localStorage, "stumpr.daily." + day) ? " · played ✓" : "") + (stats().streak > 1 && stats().lastDaily >= day - 1 ? ` · ${ico("fire")}${stats().streak}` : "");
   showAchCount?.();
 }
 $$("[data-leave]").forEach((b) => (b.onclick = () => { send({ t: "leave" }); goHome(); }));
@@ -425,14 +430,17 @@ function timeOptions(mode) {
   $("setTime").dataset.mode = mode;
   $("setTime").innerHTML = list.map((t) => `<option value="${t}">${t}s</option>`).join("");
 }
-const sendSettings = () => send({ t: "settings", mode: $("setMode").value, pack: $("setPack").value, rounds: +$("setRounds").value, time: +$("setTime").value, open: $("setOpen").checked });
+const sendSettings = () => send({ t: "settings", mode: $("setMode").value, pack: $("setPack").value, rounds: +$("setRounds").value, time: +$("setTime").value, open: $("setOpen").checked, teams: +$("setTeams").value });
+// teams: how many, when this room plays in teams (party and bot rooms only)
+const teamsOn = (v) => (["party", "solo"].includes(v.kind) && v.teams?.length) || 0;
 // what each room mode is, in words a new player gets at a glance
 const MODES = {
-  one: { icon: "🎯", name: "One Answer", how: "Everyone gets the same prompt and locks in ONE answer. The rarer it is, the more it scores. Same answer as someone? You split the points." },
-  many: { icon: "📝", name: "Many Answers", how: "Type as many answers as you can before time runs out. Every rare one scores, shared ones get split." },
-  twist: { icon: "🌀", name: "Twists", how: "One answer per round, but some rounds change the rules: a letter to start with, a round where you match the crowd, and double points at the end." },
+  one: { icon: "target", name: "One Answer", how: "Everyone gets the same prompt and locks in ONE answer. The rarer it is, the more it scores. Same answer as someone? You split the points." },
+  many: { icon: "notes", name: "Many Answers", how: "Type as many answers as you can before time runs out. Every rare one scores, shared ones get split." },
+  twist: { icon: "dice", name: "Twists", how: "One answer per round, but some rounds change the rules: a letter to start with, a round where you match the crowd, and double points at the end." },
 };
-for (const id of ["setMode", "setPack", "setRounds", "setTime", "setOpen"]) $(id).onchange = sendSettings;
+for (const id of ["setMode", "setPack", "setRounds", "setTime", "setOpen", "setTeams"]) $(id).onchange = sendSettings;
+$("shuffleTeams").onclick = () => send({ t: "shuffle" });
 $("addBot").onclick = () => send({ t: "addbot" });
 $("startBtn").onclick = () => send({ t: "start" });
 $("copyLink").onclick = async () => {
@@ -445,7 +453,7 @@ function whoCard(p, opts = {}) {
   const host = p.id === view.hostId;
   return `<div class="who ${me ? "me" : ""} ${p.connected || p.bot ? "" : "off"}">${opts.kick ? `<button class="kick" data-kick="${p.id}" title="Remove">×</button>` : ""}
     ${opts.bubble ?? ""}${bubbleFor(p.id)}${stumpy(p.look, opts.mood || "happy")}<span class="nm">${esc(p.name)}</span>
-    <span class="tagline">${host ? "👑 host" : p.bot ? "bot" : p.connected ? "&nbsp;" : "away"}</span></div>`;
+    <span class="tagline">${host ? ico("crown") + " host" : p.bot ? "bot" : p.connected ? "&nbsp;" : "away"}</span></div>`;
 }
 
 function renderLobby() {
@@ -455,7 +463,19 @@ function renderLobby() {
   $("copyLink").hidden = local;
   $("lobbyTitle").textContent = `Players (${v.players.length}/20)`;
   const empties = Math.max(0, 4 - v.players.length);
-  setList($("lobbyPlayers"), [...v.players.map((p) => whoCard(p, { kick: host && p.id !== v.you })), ...Array(local ? 0 : empties).fill(`<div class="who empty">invite<br>friends</div>`)]);
+  const nTeams = teamsOn(v);
+  $("lobbyPlayers").classList.toggle("teamed", !!nTeams);
+  if (nTeams) {
+    // one column per team, each with its own balloon colour; tap Join to switch
+    const mine = P(v.you)?.team;
+    setList($("lobbyPlayers"), Array.from({ length: nTeams }, (_, t) => {
+      const on = v.players.filter((p) => p.team === t);
+      return `<div class="teamcol" style="--tc:${TEAM_COLORS[t]}"><div class="teamhead">${balloonSVG(TEAM_COLORS[t])}<b>${TEAM_NAMES[t]}</b><small>${on.length}</small>${mine === t ? `<span class="you">you</span>` : `<button class="btn small" data-team="${t}" type="button">Join</button>`}</div>
+        <div class="crowd">${on.map((p) => whoCard(p, { kick: host && p.id !== v.you })).join("") || `<div class="who empty">nobody<br>yet</div>`}</div></div>`;
+    }));
+    $$("[data-team]").forEach((b) => (b.onclick = () => send({ t: "team", team: +b.dataset.team })));
+  } else setList($("lobbyPlayers"), [...v.players.map((p) => whoCard(p, { kick: host && p.id !== v.you })), ...Array(local ? 0 : empties).fill(`<div class="who empty">invite<br>friends</div>`)]);
+  $("shuffleTeams").hidden = !nTeams || !host;
   $$("[data-kick]").forEach((b) => (b.onclick = () => send({ t: "kick", id: b.dataset.kick })));
   const quick = v.kind === "quick";
   $("addBot").hidden = !host || quick;
@@ -465,10 +485,12 @@ function renderLobby() {
   const s = v.settings;
   const mode = ["many", "twist"].includes(s.mode) ? s.mode : "one"; timeOptions(mode === "many" ? "many" : "one");
   const M = MODES[mode];
-  $("mcIco").textContent = M.icon; $("mcName").textContent = M.name; $("mcHow").textContent = M.how;
-  $("mcFacts").innerHTML = [PACKS[s.pack]?.name || "", `${s.rounds} rounds`, `${mode !== "many" ? s.oneTime || 15 : s.time}s each`].filter(Boolean).map((f) => `<span>${esc(f)}</span>`).join("");
+  $("mcIco").innerHTML = ico(M.icon); $("mcName").textContent = M.name; $("mcHow").textContent = M.how;
+  $("mcFacts").innerHTML = [PACKS[s.pack]?.name || "", `${s.rounds} rounds`, `${mode !== "many" ? s.oneTime || 15 : s.time}s each`, nTeams ? `${nTeams} teams` : ""].filter(Boolean).map((f) => `<span>${esc(f)}</span>`).join("");
   $("modeCard").dataset.mode = mode;
   for (const [id, val] of [["setMode", mode], ["setPack", s.pack], ["setRounds", s.rounds], ["setTime", mode !== "many" ? s.oneTime || 15 : s.time]]) { $(id).value = String(val); $(id).disabled = !host || quick; }
+  $("setTeams").value = String(s.teams || 0); $("setTeams").disabled = !host;
+  $("teamsWrap").hidden = !["party", "solo"].includes(v.kind);
   $("setOpen").checked = v.open; $("setOpen").disabled = !host;
   $("openWrap").hidden = v.kind !== "party";
   $("setNote").textContent = quick ? "Quick play rooms use these settings." : host ? "" : "Only the host can change these.";
@@ -480,7 +502,7 @@ function renderLobby() {
 function renderWait() {
   const v = view, people = v.players.filter((p) => !p.bot).length;
   setList($("waitPlayers"), [...v.players.map((p) => whoCard(p)), ...Array(Math.max(0, 4 - v.players.length)).fill(`<div class="who empty">…</div>`)]);
-  const M = MODES[v.settings.mode] || MODES.one; $("waitMode").textContent = `${M.icon} ${M.name}${v.settings.mode === "many" ? " · type as many as you can" : ""}`;
+  const M = MODES[v.settings.mode] || MODES.one; $("waitMode").innerHTML = `${ico(M.icon)} ${M.name}${v.settings.mode === "many" ? " · type as many as you can" : ""}`;
   $("waitNote").textContent = people > 1 ? `${people} players here. Starting soon!` : "Bots join if nobody else shows up";
   waitTick();
 }
@@ -509,7 +531,7 @@ $$("[data-chatform]").forEach((f) => (f.onsubmit = (e) => {
 
 /* ---------- game ---------- */
 
-const ICON = { classic: "❓", letter: "🔒", hive: "🐝", double: "💥" };
+const ICON = { classic: "question", letter: "lock", hive: "bee", double: "burst" };
 let dailyLog = [];
 let lastTick = -1;
 
@@ -517,7 +539,7 @@ function renderGame() {
   const v = view, g = v.game, phase = v.phase;
   const me = P(v.you);
   setHTML($("roundNo"), (g.daily ? `Daily #${g.daily}` : `Round ${g.round + 1}/${g.rounds}`) + `<span class="pips">${Array.from({ length: g.rounds }, (_, i) => `<i class="${i < g.round ? "past" : i === g.round ? "now" : ""}"></i>`).join("")}</span>`);
-  $("roundType").textContent = `${ICON[g.type]} ${g.typeName}`;
+  $("roundType").innerHTML = `${ico(ICON[g.type])} ${esc(g.typeName)}`;
   $("myScore").textContent = fmt(me?.score);
   span = g.span || v.left || 1;
   $("introView").hidden = phase !== "intro";
@@ -529,11 +551,11 @@ function renderGame() {
     $("introQ").innerHTML = `${g.cat ? `<small>${esc(g.cat)}</small>` : ""}<span>${esc(g.q || "")}</span>`;
     // the round's twists, only when it has any
     const tags = [];
-    if (g.one && g.type !== "hive") tags.push(["one", "☝️ One answer only", "your first real answer locks in · misses are free"]);
-    if (g.type === "letter") tags.push(["letter", `${ICON.letter} Letter Lock`, `starts with ${g.letter} · points ×1.5`]);
-    if (g.type === "double") tags.push(["double", `${ICON.double} Double Stakes`, "points ×2"]);
-    if (g.type === "hive") tags.push(["hive", `${ICON.hive} Hivemind`, "match the crowd"]);
-    if (g.letter && g.type !== "letter") tags.push(["letter", `${ICON.letter} Starts with ${g.letter}`, ""]);
+    if (g.one && g.type !== "hive") tags.push(["one", `${ico("one")} One answer only`, "your first real answer locks in · misses are free"]);
+    if (g.type === "letter") tags.push(["letter", `${ico(ICON.letter)} Letter Lock`, `starts with ${g.letter} · points ×1.5`]);
+    if (g.type === "double") tags.push(["double", `${ico(ICON.double)} Double Stakes`, "points ×2"]);
+    if (g.type === "hive") tags.push(["hive", `${ico(ICON.hive)} Hivemind`, "match the crowd"]);
+    if (g.letter && g.type !== "letter") tags.push(["letter", `${ico(ICON.letter)} Starts with ${g.letter}`, ""]);
     $("introTags").innerHTML = tags.map(([k, name, note]) => `<span class="itag ${k}"><b>${name}</b>${note ? `<small>${esc(note)}</small>` : ""}</span>`).join("");
     $("introLetter").textContent = g.letter || "";
     if (prev?.phase !== "intro") { sfx.go(); $("ansInput").value = ""; }
@@ -548,6 +570,58 @@ function renderGame() {
     $("nextBtn").disabled = !!mine && !(isHost() && v.kind !== "quick");
     $("nextNote").textContent = humans > 1 ? `${ready}/${humans} ready` : "";
   }
+  renderRace();
+}
+
+/* ---------- the balloon race ---------- */
+
+const race = createRace($("race")), finale = createRace($("finale"));
+let riseAt = 0, finaleAt = 0;
+// the little sign on a basket while you play: ✓ once locked in (one answer) or how many answers so far
+function tagFor(on) {
+  const g = view.game;
+  if (!on.length) return "";
+  if (g.one) { const d = on.filter((p) => p.done).length; return on.length === 1 ? (d ? "✓" : "…") : d === on.length ? "✓" : `${d}/${on.length}`; }
+  return String(on.reduce((n, p) => n + (p.count || 0), 0));
+}
+// everyone, or every team, as a balloon; "before" is the score from before this round's points landed
+function raceList(before, tags) {
+  const v = view;
+  if (teamsOn(v)) return v.teams.map((t) => {
+    const on = t.pids.map(P).filter(Boolean);
+    return { id: "t" + t.id, name: TEAM_NAMES[t.id].replace("Team ", ""), color: TEAM_COLORS[t.id], score: before ? t.score - t.last : t.score,
+      looks: on.slice(0, 3).map((p) => p.look), more: on.length - 3, me: t.pids.includes(v.you), tag: tags ? tagFor(on.filter((p) => !p.left)) : null };
+  });
+  return v.players.filter((p) => !p.left || p.score).map((p) => ({ id: p.id, name: p.name, color: COLORS[p.look.c] || COLORS[0], score: before ? p.score - (p.last || 0) : p.score,
+    looks: [p.look], me: p.id === v.you, tag: tags ? tagFor([p]) : null }));
+}
+function renderRace() {
+  const v = view, g = v.game, phase = v.phase, el = $("race");
+  el.hidden = !!g.daily;
+  $("playPlayers").hidden = !g.daily;
+  if (g.daily) return;
+  // under the answer box while you play, under the question at the reveal, under the round card at the start
+  if (phase === "play") { if (el.nextElementSibling !== $("playPlayers")) $("playPlayers").before(el); }
+  else if (phase === "reveal") { const head = $("revealView").querySelector(".reveal-head"); if (el.previousElementSibling !== head) head.after(el); }
+  else if (el.parentElement !== $("introView")) $("introView").append(el);
+  // at the reveal everyone waits a moment at their old height, then the new points lift them
+  if (phase === "reveal" && (prev?.phase !== "reveal" || prev?.game?.round !== g.round)) {
+    riseAt = performance.now() + 2200;
+    setTimeout(() => { if (view?.phase === "reveal") race.update(raceList(false)); }, 2250);
+  }
+  const before = phase === "reveal" && performance.now() < riseAt;
+  race.update(raceList(before, phase === "play"), { quiet: phase !== "reveal" });
+}
+// the end of the game: all balloons start on the ground and float up to where they finished
+function renderFinale(fresh) {
+  const g = view.game;
+  $("finale").hidden = !!g.daily;
+  if (g.daily) return;
+  if (fresh) {
+    finale.reset(); finaleAt = performance.now() + 400;
+    finale.update(raceList(false).map((b) => ({ ...b, score: 0 })), { big: true, quiet: true });
+    setTimeout(() => { if (view?.phase === "podium") finale.update(raceList(false), { big: true, winner: true, quiet: true }); }, 420);
+  } else if (performance.now() >= finaleAt) finale.update(raceList(false), { big: true, winner: true, quiet: true });
 }
 
 function renderPlay() {
@@ -574,8 +648,8 @@ function renderPlay() {
       else {
         floatText(`+${fmt(last.pts)}`, $("ansInput"), `f${last.tier}`);
         if (last.lucky) { if (last.tier === 4) confetti(40); toast(`Did you mean ${last.as}?`); }
-        else if (last.tier === 4) { confetti(40); toast(`🤯 STUMPER! “${last.as}”`); }
-        else if (last.tier === 3) toast(`🔥 Rare one: “${last.as}”`);
+        else if (last.tier === 4) { confetti(40); toast(`STUMPER! “${last.as}”`, "burst"); }
+        else if (last.tier === 3) toast(`Rare one: “${last.as}”`, "fire");
       }
     }
   }
@@ -624,14 +698,14 @@ function fire(n, fresh) {
   if (lvl) form.classList.add("fire" + lvl);
   form.classList.toggle("fire", lvl > 0);
   if (lvl) {
-    badge.textContent = `🔥 ${n} in a row${lvl === 4 ? "!!" : lvl === 3 ? "!" : ""}`;
+    badge.innerHTML = `${ico("fire")} ${n} in a row${lvl === 4 ? "!!" : lvl === 3 ? "!" : ""}`;
     if (!fresh && n > fireWas) { badge.classList.remove("pop"); void badge.offsetWidth; badge.classList.add("pop"); }
     if (!fresh && [3, 5, 8, 12, 16, 20].includes(n) && n > fireWas) {
       [0, 70, 140].slice(0, lvl).forEach((d, i) => setTimeout(() => tone(440 + i * 220 + lvl * 60, 0.08, "square", 0.05), d));
-      if (lvl >= 3) toast(lvl === 4 ? `🔥🔥 UNSTOPPABLE! ${n} in a row` : `🔥 ON FIRE! ${n} in a row`);
+      if (lvl >= 3) toast(lvl === 4 ? `UNSTOPPABLE! ${n} in a row` : `ON FIRE! ${n} in a row`, "fire");
     }
   } else if (!fresh && fireWas >= 3) {
-    badge.textContent = "💨 streak lost"; badge.classList.remove("pop"); void badge.offsetWidth; badge.classList.add("out");
+    badge.innerHTML = ico("puff") + " streak lost"; badge.classList.remove("pop"); void badge.offsetWidth; badge.classList.add("out");
     setTimeout(() => { if (!form.classList.contains("fire")) badge.textContent = ""; badge.classList.remove("out"); }, 1200);
   } else if (fresh) badge.textContent = "";
   fireWas = n;
@@ -661,7 +735,7 @@ function renderReveal() {
   $("revealQ").innerHTML = `<span class="rtags"><span class="rtag">${g.daily ? "Results" : `Round ${g.round + 1} results`}</span>${r.cat || g.cat ? `<small class="rcat">${esc(r.cat || g.cat)}</small>` : ""}${g.letter ? `<small class="rletter">Starts with ${esc(g.letter)}</small>` : ""}</span><span class="rq">${esc(g.q)}</span>`;
   const bp = r.bonus && P(r.bonus.pid);
   // the Daily keeps a banner (it has no trophy row); everywhere else Big Brain is a trophy card
-  $("bonus").innerHTML = r.bonus && g.daily ? `<span style="animation-delay:3.4s">🧠 Big Brain: “${esc(r.bonus.text)}” +${fmt(r.bonus.pts)}</span>` : "";
+  $("bonus").innerHTML = r.bonus && g.daily ? `<span style="animation-delay:3.4s">${ico("brain")} Big Brain: “${esc(r.bonus.text)}” +${fmt(r.bonus.pts)}</span>` : "";
   const hive = g.type === "hive";
   const daily = !!g.daily;
   // the three best answers get a podium of their own
@@ -671,8 +745,8 @@ function renderReveal() {
   const at = (i) => first + (best.length - 1 - i) * STEP;
   // trophies for the round, after the winner so they don't give it away
   const trophyAt = best.length ? at(0) + 0.7 : 0.3;
-  const brain = r.bonus && !g.daily ? `<div class="award brain" style="animation-delay:${trophyAt}s"><span class="ai">🧠</span><div><small>Big Brain</small><b>${stumpy(bp?.look, "wow")} ${esc(bp?.name)}</b><em>“${esc(r.bonus.text)}” +${fmt(r.bonus.pts)}</em></div></div>` : "";
-  $("awards").innerHTML = brain + (r.awards || []).map((a, i) => `<div class="award" style="animation-delay:${trophyAt + 0.15 + i * 0.15}s"><span class="ai">${a.icon}</span><div><small>${esc(a.title)}</small><b>${a.pids.length > 1 ? `<span class="heads">${a.pids.slice(0, 6).map((id) => stumpy(P(id)?.look, "sad")).join("")}</span>` : `${stumpy(P(a.pids[0])?.look, "wow")} ${esc(P(a.pids[0])?.name)}`}</b><em>${esc(a.text)}</em></div></div>`).join("");
+  const brain = r.bonus && !g.daily ? `<div class="award brain" style="animation-delay:${trophyAt}s"><span class="ai">${ico("brain")}</span><div><small>Big Brain</small><b>${stumpy(bp?.look, "wow")} ${esc(bp?.name)}</b><em>“${esc(r.bonus.text)}” +${fmt(r.bonus.pts)}</em></div></div>` : "";
+  $("awards").innerHTML = brain + (r.awards || []).map((a, i) => `<div class="award" style="animation-delay:${trophyAt + 0.15 + i * 0.15}s"><span class="ai">${ico(a.icon) || esc(a.icon)}</span><div><small>${esc(a.title)}</small><b>${a.pids.length > 1 ? `<span class="heads">${a.pids.slice(0, 6).map((id) => stumpy(P(id)?.look, "sad")).join("")}</span>` : `${stumpy(P(a.pids[0])?.look, "wow")} ${esc(P(a.pids[0])?.name)}`}</b><em>${esc(a.text)}</em></div></div>`).join("");
   // a real podium: 2nd and 3rd on lower steps either side of the winner
   $("topThree").innerHTML = best.length ? `<h3>${daily ? "Your best answers" : "Best answers"}</h3><div class="pod n${best.length}">` + best.map((gr, i) => `<div class="pcol p${i + 1} q${gr.tier} ${gr.pids.includes(v.you) ? "mine" : ""}" style="animation-delay:${at(i)}s">
       <div class="pheads">${gr.pids.slice(0, 3).map((id) => `<span>${stumpy(P(id)?.look, "wow")}<small>${esc(P(id)?.name)}</small></span>`).join("")}${gr.pids.length > 3 ? `<i>+${gr.pids.length - 3}</i>` : ""}</div>
@@ -694,12 +768,12 @@ function renderReveal() {
     return `<div class="group t${hive ? (gr.pids.length > 1 ? 1 : 0) : gr.tier} ${mine ? "mine" : ""}" style="animation-delay:${(best.length ? at(0) + 0.9 : 0) + i * 0.09}s">
       <div class="gt">${esc(gr.text)}</div><div class="faces">${faces}</div>
       <div class="gm"><span class="split">${split}</span><span class="pts">+${fmt(gr.each)}</span></div></div>`;
-  }).join("") : best.length ? "" : `<div class="card">${daily ? "None this round. Tomorrow's yours! 🌚" : "Nobody got a single one! 🌚"}</div>`;
+  }).join("") : best.length ? "" : `<div class="card">${daily ? `None this round. Tomorrow's yours! ${ico("moon")}` : `Nobody got a single one! ${ico("moon")}`}</div>`;
   // your misses that we had no reason to reject: you can tell us they should have counted (a few at most, so spam doesn't flood it)
   const flaggable = g.pid ? r.wrong.filter((w) => w.pid === v.you && w.why === "unknown" && !w.note).slice(-5) : [];
   $("missed").innerHTML = `<h3>${hive ? "The crowd-pleasers you could have said" : daily ? "Ones you missed" : "Deep cuts nobody found"}</h3><div class="chips">${
     (hive ? r.obvious.map((t) => `<span class="t1">${esc(t)}</span>`) : r.missed.map((m) => `<span class="t${m.tier}">${esc(m.text)}</span>`)).join("")}</div>${
-    flaggable.length ? `<div class="wrong"><b>Should one of these count?</b>${flaggable.map((w) => `<span><s>${esc(w.t)}</s> <button class="flag" type="button" data-t="${esc(w.t)}">👍 It should count</button></span>`).join("")}</div>` : ""}`;
+    flaggable.length ? `<div class="wrong"><b>Should one of these count?</b>${flaggable.map((w) => `<span><s>${esc(w.t)}</s> <button class="flag" type="button" data-t="${esc(w.t)}">${ico("thumb")} It should count</button></span>`).join("")}</div>` : ""}`;
   $$("#missed .flag").forEach((b) => (b.onclick = () => {
     fetch(API + "/flag", { method: "POST", body: JSON.stringify({ pid: g.pid, t: b.dataset.t }) }).catch(() => {});
     b.disabled = true; b.textContent = "Thanks, we'll look at it";
@@ -735,7 +809,16 @@ function renderReveal() {
 
 function renderScores(el, deltas) {
   const ranked = [...view.players].filter((p) => !p.left || p.score).sort((a, b) => b.score - a.score);
-  setList(el, ranked.map((p, i) => `<li class="${p.id === view.you ? "me" : ""}"><span class="pos">${i + 1}</span>${stumpy(p.look)}<span class="nmw">${esc(p.name)}${bubbleFor(p.id)}</span><span class="sc">${fmt(p.score)}${deltas && p.last ? `<small>+${fmt(p.last)}</small>` : ""}</span></li>`));
+  const teamed = teamsOn(view);
+  // in a team game the team totals come first, then everyone with a stripe in their team's colour
+  const teamRows = teamed ? [...view.teams].sort((a, b) => b.score - a.score).map((t) => `<li class="teamrow" style="--tc:${TEAM_COLORS[t.id]}"><span class="pos">${balloonSVG(TEAM_COLORS[t.id])}</span><span class="nmw">${TEAM_NAMES[t.id]}</span><span class="sc">${fmt(t.score)}${deltas && t.last ? `<small>+${fmt(t.last)}</small>` : ""}</span></li>`) : [];
+  setList(el, [...teamRows, ...ranked.map((p, i) => `<li class="${p.id === view.you ? "me" : ""}${teamed ? " inteam" : ""}"${teamed ? ` style="--tc:${TEAM_COLORS[p.team] || "transparent"}"` : ""}><span class="pos">${i + 1}</span>${stumpy(p.look)}<span class="nmw">${esc(p.name)}${bubbleFor(p.id)}</span><span class="sc">${fmt(p.score)}${deltas && p.last ? `<small>+${fmt(p.last)}</small>` : ""}</span></li>`)]);
+}
+// a team game's winners: the top team, or the teams tied on top
+function teamResult(v) {
+  const best = Math.max(...v.teams.map((t) => t.score));
+  const won = v.teams.filter((t) => t.score === best);
+  return { best, won, mine: won.some((t) => t.id === P(v.you)?.team) };
 }
 
 /* ---------- podium ---------- */
@@ -744,33 +827,21 @@ function renderScores(el, deltas) {
 const place = (ranked, id) => { const p = ranked.find((x) => x.id === id); return p ? 1 + ranked.filter((x) => x.score > p.score).length : 0; };
 const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 
-// the final podium: third rises first, then second, then the winner under a spotlight
-function endStage(ranked) {
-  const top = ranked.slice(0, 3);
-  const at = [1.1, 0.6, 0.15];
-  return `<div class="epod n${top.length}">${top.map((p, i) => {
-    const pl = place(ranked, p.id);
-    return `<div class="ecol c${i + 1} pl${Math.min(pl, 3)}${p.id === view.you ? " mine" : ""}" style="animation-delay:${at[i]}s">
-      ${pl === 1 ? `<div class="beam" style="animation-delay:${at[i] + 0.4}s"></div>` : ""}
-      <div class="eav">${pl === 1 ? `<span class="wtag" style="animation-delay:${at[i] + 0.5}s">${ranked.filter((x) => place(ranked, x.id) === 1).length > 1 ? "Tied!" : "Winner"}</span>` : ""}${stumpy(p.look, pl === 1 ? "wow" : "happy")}</div>
-      <div class="ecard"><b>${esc(p.name)}</b><span>${fmt(p.score)}</span></div>
-      <div class="estep"><span>${pl}</span></div>
-    </div>`;
-  }).join("")}</div>`;
-}
-
 function renderPodium() {
   const v = view, g = v.game;
   const fresh = prev?.phase !== "podium";
   const ranked = [...v.players].filter((p) => !p.left || p.score).sort((a, b) => b.score - a.score);
+  const tr = teamsOn(v) ? teamResult(v) : null;
+  // the end of the game is the balloon race one last time: the highest balloon wins
+  renderFinale(fresh);
   if (fresh) {
-    $("stage").innerHTML = g.daily ? "" : endStage(ranked);
-    const won = place(ranked, v.you) === 1 && ranked.length > 1;
+    $("stage").innerHTML = "";
+    const won = tr ? tr.mine && tr.won.length === 1 : place(ranked, v.you) === 1 && ranked.length > 1;
     setTimeout(() => { if (view?.phase !== "podium") return; if (won) { confetti(); sfx.win(); } else { confetti(50); sfx.go(); } }, 1500);
     const myScore = P(v.you)?.score || 0;
     celebrate(record((s) => {
       s.games = (s.games || 0) + 1;
-      if (ranked[0]?.id === v.you && ranked.length > 1) s.wins = (s.wins || 0) + 1;
+      if (won) s.wins = (s.wins || 0) + 1;
       s.bestGame = Math.max(s.bestGame || 0, myScore);
       if (g.daily && s.lastDaily !== g.daily) {
         s.streak = s.lastDaily === g.daily - 1 ? (s.streak || 0) + 1 : 1;
@@ -782,8 +853,12 @@ function renderPodium() {
   }
   const firsts = ranked.filter((p) => place(ranked, p.id) === 1);
   const meWon = firsts.some((p) => p.id === v.you) && ranked.length > 1;
-  const title = g.daily ? `Daily Stump #${g.daily}` : firsts.length > 1 ? "It's a tie!" : meWon ? "You win!" : firsts[0] ? `${firsts[0].name} wins!` : "Final scores";
-  const sub = g.daily ? "" : firsts.length > 1 ? firsts.map((p) => esc(p.name)).join(" & ") + ` on ${fmt(firsts[0].score)}` : firsts[0] ? `with ${fmt(firsts[0].score)} points` : "";
+  let title = g.daily ? `Daily Stump #${g.daily}` : firsts.length > 1 ? "It's a tie!" : meWon ? "You win!" : firsts[0] ? `${firsts[0].name} wins!` : "Final scores";
+  let sub = g.daily ? "" : firsts.length > 1 ? firsts.map((p) => esc(p.name)).join(" & ") + ` on ${fmt(firsts[0].score)}` : firsts[0] ? `with ${fmt(firsts[0].score)} points` : "";
+  if (tr) {
+    title = tr.won.length > 1 ? "It's a tie!" : tr.mine ? "Your team wins!" : `${TEAM_NAMES[tr.won[0].id]} wins!`;
+    sub = tr.won.length > 1 ? tr.won.map((t) => TEAM_NAMES[t.id]).join(" & ") + ` on ${fmt(tr.best)}` : `${tr.mine ? TEAM_NAMES[tr.won[0].id] + " " : ""}with ${fmt(tr.best)} points`;
+  }
   $("podiumTitle").textContent = g.daily ? "Daily done" : "Game over";
   $("endHead").innerHTML = `<span class="rtags"><span class="rtag">${g.daily ? "Daily" : "Final results"}</span><small class="rcat">${g.rounds} rounds</small>${v.settings?.pack && PACKS[v.settings.pack] ? `<small class="rcat">${esc(PACKS[v.settings.pack].name)}</small>` : ""}</span><span class="rq">${esc(title)}</span>${sub ? `<small class="esub">${sub}</small>` : ""}`;
   // your game, unless it was just you
@@ -811,12 +886,14 @@ function shareText(d) {
   return `Stumpr Daily #${d.day} 🧠 ${fmt(d.score)}\n${lines.join("\n")}\nstumpr.party`;
 }
 const emojis = (r) => (r?.tiers || []).slice(0, 8).map((t) => TIER_EMOJI[t]).join("") || "🌚";
+// the same row of rarity colours on screen, as little pixel squares
+const squares = (r) => (r?.tiers || []).slice(0, 8).map((t) => `<i class="tq t${t}"></i>`).join("") || ico("moon");
 // the rounds of today's daily so far, as a row of boxes
 function renderRun(el, live) {
   const g = view.game;
   el.innerHTML = `<h2>Today's run</h2><div class="run">` + Array.from({ length: g.rounds }, (_, i) => {
     const r = dailyLog[i], cur = i === g.round && !r;
-    return `<div class="rs ${r ? "done" : cur ? "cur" : ""}"><small>Round ${i + 1}</small><b>${r ? fmt(r.pts) : cur ? (live ? fmt(live) : "…") : "?"}</b><span>${r ? emojis(r) : cur ? "playing" : ""}</span></div>`;
+    return `<div class="rs ${r ? "done" : cur ? "cur" : ""}"><small>Round ${i + 1}</small><b>${r ? fmt(r.pts) : cur ? (live ? fmt(live) : "…") : "?"}</b><span>${r ? squares(r) : cur ? "playing" : ""}</span></div>`;
   }).join("") + `</div><div class="run-total">Total <b>${fmt(P(view.you)?.score)}</b></div>`;
 }
 function untilTomorrow() {
@@ -828,7 +905,7 @@ function finishDaily(score, n) {
   store(localStorage, "stumpr.daily." + n, JSON.stringify(d));
   const s = stats();
   $("stage").innerHTML = `<div class="card daily-sum">
-    <div class="ds-top"><span>Your score</span>${s.streak > 1 ? `<span class="streak">🔥 ${s.streak} day streak</span>` : ""}</div>
+    <div class="ds-top"><span>Your score</span>${s.streak > 1 ? `<span class="streak">${ico("fire")} ${s.streak} day streak</span>` : ""}</div>
     <div class="big">${fmt(score)}</div>
     <ol class="ds-rounds">${d.log.map((r, i) => `<li><small>${i + 1}</small><span class="q">${esc(r?.q || "")}</span><span class="e">${emojis(r)}</span><b>${fmt(r?.pts)}</b></li>`).join("")}</ol>
     <div class="ds-next">Next Daily Stump in <b>${untilTomorrow()}</b></div>

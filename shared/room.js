@@ -5,6 +5,7 @@ import { find, lucky, firstLetter, letters, key, why } from "./match.js";
 
 export const MAX_PLAYERS = 20;
 export const LOOKS = { colors: 10, tops: 12 };
+export const TEAM_NAMES = ["Team Red", "Team Blue", "Team Green", "Team Gold"];
 const QUICK_SIZE = 4;
 const SOLO_BOTS = 3;
 const BOT_NAMES = ["Milo", "Juno", "Pixel", "Ziggy", "Nova", "Bean", "Waffles", "Taco", "Echo", "Rex", "Luna", "Mochi", "Biscuit", "Noodle", "Sprocket", "Kiwi", "Dot", "Banjo"];
@@ -44,7 +45,7 @@ export function freshState(code, kind, now) {
   return {
     code, kind, // "party" | "quick" | "solo" | "daily"
     open: false, players: [], hostId: null, nextId: 1,
-    settings: { rounds: 5, time: 45, oneTime: 15, pack: "classic", mode: kind === "quick" ? "many" : "one" },
+    settings: { rounds: 5, time: 45, oneTime: 15, pack: "classic", mode: kind === "quick" ? "many" : "one", teams: 0 },
     phase: "lobby", game: null, deadline: 0, botAt: 0, startAt: 0, emptyAt: now + T.empty,
     chat: [], chatId: 0, stamp: 0, recent: [],
   };
@@ -78,6 +79,7 @@ export class Room {
       look: { c: ok(look.c, LOOKS.colors) ? look.c : rand(LOOKS.colors), t: ok(look.t, LOOKS.tops) ? look.t : rand(LOOKS.tops) },
       skill: bot ? botSkill() : 0,
     };
+    if (this.teams()) p.team = this.smallestTeam();
     this.s.players.push(p);
     return p;
   }
@@ -143,6 +145,33 @@ export class Room {
   }
 
   prune() { this.s.players = this.s.players.filter((p) => !p.left); }
+
+  /* ---------- teams ---------- */
+
+  // 0 means everyone for themselves; 2 to 4 teams in party and bot rooms
+  teams() { return ["party", "solo"].includes(this.s.kind) ? this.s.settings.teams || 0 : 0; }
+  smallestTeam() {
+    const n = this.teams(), size = Array(n).fill(0);
+    for (const p of this.s.players) if (!p.left && p.team >= 0 && p.team < n) size[p.team]++;
+    return size.indexOf(Math.min(...size));
+  }
+  // deal everyone out evenly: people first so they spread across teams, then the bots fill in
+  shuffleTeams() {
+    const n = this.teams();
+    for (const p of this.s.players) delete p.team;
+    if (!n) return;
+    const mix = (a) => a.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    for (const p of [...mix(this.humans()), ...mix(this.s.players.filter((x) => x.bot))]) p.team = this.smallestTeam();
+  }
+  // each team's score is everyone on it added up
+  teamScores() {
+    const n = this.teams();
+    if (!n) return null;
+    return Array.from({ length: n }, (_, t) => {
+      const on = this.s.players.filter((p) => p.team === t && (!p.left || p.score));
+      return { id: t, score: on.reduce((a, p) => a + p.score, 0), last: on.reduce((a, p) => a + (p.last || 0), 0), pids: on.map((p) => p.id) };
+    });
+  }
 
   /* ---------- a game ---------- */
 
@@ -327,13 +356,13 @@ export class Room {
     for (const [pid, mine] of Object.entries(g.answers)) { const a = mine.find((x) => x.k >= 0 && !x.bad); if (a) first[pid] = a.at; }
     const top = (obj, min) => { const e = Object.entries(obj).filter(([, v]) => v >= min).sort((a, b) => b[1] - a[1]); return e.length && (!e[1] || e[1][1] < e[0][1]) ? e[0] : null; };
     const crowd = [...list].sort((a, b) => b.pids.length - a.pids.length)[0];
-    if (crowd && crowd.pids.length >= 2) awards.push({ id: "herd", icon: "🐑", title: "Great minds", text: `“${crowd.text}” ×${crowd.pids.length}`, pids: crowd.pids });
+    if (crowd && crowd.pids.length >= 2) awards.push({ id: "herd", icon: "sheep", title: "Great minds", text: `“${crowd.text}” ×${crowd.pids.length}`, pids: crowd.pids });
     const wolf = r.type !== "hive" && top(lone, 2);
-    if (wolf) awards.push({ id: "wolf", icon: "🐺", title: "Lone wolf", text: `${wolf[1]} answers nobody else had`, pids: [wolf[0]] });
+    if (wolf) awards.push({ id: "wolf", icon: "wolf", title: "Lone wolf", text: `${wolf[1]} answers nobody else had`, pids: [wolf[0]] });
     const machine = top(valid, 4);
-    if (machine) awards.push({ id: "machine", icon: "⌨️", title: "Answer machine", text: `${machine[1]} answers that counted`, pids: [machine[0]] });
+    if (machine) awards.push({ id: "machine", icon: "keys", title: "Answer machine", text: `${machine[1]} answers that counted`, pids: [machine[0]] });
     const quick = Object.entries(first).sort((a, b) => a[1] - b[1])[0];
-    if (quick && Object.keys(first).length > 1) awards.push({ id: "quick", icon: "⚡", title: "Quick draw", text: `first answer in ${(Math.max(0, quick[1]) / 1000).toFixed(1)}s`, pids: [quick[0]] });
+    if (quick && Object.keys(first).length > 1) awards.push({ id: "quick", icon: "bolt", title: "Quick draw", text: `first answer in ${(Math.max(0, quick[1]) / 1000).toFixed(1)}s`, pids: [quick[0]] });
     g.result = {
       awards,
       cat: PACKS[prompt.pack]?.name || "",
@@ -349,7 +378,7 @@ export class Room {
       const b = pick(bots);
       const mine = list.find((gr) => gr.pids.includes(b.id) && gr.pids.length === 1 && gr.tier >= 3);
       const shared = list.find((gr) => gr.pids.includes(b.id) && gr.pids.length >= 3);
-      const lines = mine ? [`nobody else had ${mine.text}? 😎`, `${mine.text}!! big brain`, `called it. ${mine.text}.`]
+      const lines = mine ? [`nobody else had ${mine.text}? nice`, `${mine.text}!! big brain`, `called it. ${mine.text}.`]
         : shared ? [`ugh, ${shared.pids.length} of us said ${shared.text}`, `${shared.text} was too obvious huh`]
         : result_lines;
       this.say(pick(lines), b.id);
@@ -368,7 +397,11 @@ export class Room {
     const s = this.s;
     s.phase = "podium"; s.deadline = 0; s.botAt = 0; s.stamp++;
     const ranked = [...s.players].filter((p) => !p.left || p.score > 0).sort((a, b) => b.score - a.score);
-    if (ranked[0] && s.kind !== "daily") this.say(`🏆 ${ranked[0].name} wins with ${ranked[0].score.toLocaleString("en-US")}!`);
+    const teams = this.teamScores();
+    if (teams) {
+      const best = Math.max(...teams.map((t) => t.score)), won = teams.filter((t) => t.score === best);
+      this.say(won.length > 1 ? `It's a tie between ${won.map((t) => TEAM_NAMES[t.id]).join(" and ")}!` : `${TEAM_NAMES[won[0].id]} wins with ${best.toLocaleString("en-US")}!`);
+    } else if (ranked[0] && s.kind !== "daily") this.say(`${ranked[0].name} wins with ${ranked[0].score.toLocaleString("en-US")}!`);
     s.startAt = s.kind === "quick" ? now + T.quickAgain : 0;
   }
 
@@ -436,6 +469,14 @@ export class Room {
         if (PACKS[m.pack]) s.settings.pack = m.pack;
         if (["one", "many", "twist"].includes(m.mode)) s.settings.mode = m.mode;
         if (typeof m.open === "boolean" && s.kind === "party") s.open = m.open;
+        if ([0, 2, 3, 4].includes(m.teams) && m.teams !== (s.settings.teams || 0) && ["party", "solo"].includes(s.kind)) { s.settings.teams = m.teams; this.shuffleTeams(); }
+        return;
+      // pick your own team in the lobby; the host can deal everyone out again
+      case "team":
+        if (!this.inPlay() && Number.isInteger(m.team) && m.team >= 0 && m.team < this.teams()) p.team = m.team;
+        return;
+      case "shuffle":
+        if (host && !this.inPlay()) this.shuffleTeams();
         return;
       case "ans":
         return this.answer(id, m.text, now);
@@ -512,11 +553,13 @@ export class Room {
       left: s.deadline ? Math.max(0, s.deadline - now) : 0,
       startsIn: s.startAt ? Math.max(0, s.startAt - now) : 0,
       players: s.players.map((p) => ({
+        team: this.teams() ? p.team ?? null : null,
         id: p.id, name: p.name, look: p.look, bot: p.bot, connected: p.connected, left: !!p.left, score: p.score, last: p.last || 0,
         count: g && s.phase === "play" ? (g.answers[p.id] || []).filter(good).length : 0,
         done: g ? (s.phase === "play" ? g.done : s.phase === "reveal" ? g.next : []).includes(p.id) : false,
       })),
       chat: s.chat,
+      teams: this.teamScores(),
     };
     if (!g) return v;
     const r = this.round();
@@ -544,4 +587,4 @@ export class Room {
   }
 }
 
-const result_lines = ["good round everyone", "my brain is mush", "next one's mine", "how did you think of that", "ok rematch", "🤯🤯🤯", "totally stumped"];
+const result_lines = ["good round everyone", "my brain is mush", "next one's mine", "how did you think of that", "ok rematch", "mind blown", "totally stumped"];

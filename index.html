@@ -13,9 +13,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Jersey+15&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=42">
-<link rel="stylesheet" href="pixel.css?v=42">
-<link rel="stylesheet" href="chill.css?v=42">
+<link rel="stylesheet" href="style.css?v=43">
+<link rel="stylesheet" href="pixel.css?v=43">
+<link rel="stylesheet" href="chill.css?v=43">
 </head>
 <body>
 <div id="set" aria-hidden="true"></div>
@@ -37,10 +37,10 @@
     </div>
     <button id="quick" class="btn playbtn" type="button"><span class="pl">▶ Quick Play</span><small id="quickCount">jump into a game</small></button>
     <div class="modes">
-      <button id="daily" class="mode m-daily" type="button"><span class="mi" aria-hidden="true">🧩</span><b>Daily</b><small id="dailyNo"></small></button>
-      <button id="solo" class="mode m-bots" type="button"><span class="mi" aria-hidden="true">🤖</span><b>Bots</b><small>practice</small></button>
-      <button id="create" class="mode m-create" type="button"><span class="mi" aria-hidden="true">🎉</span><b>Party</b><small>make a room</small></button>
-      <button id="find" class="mode m-find" type="button"><span class="mi" aria-hidden="true">🔍</span><b>Browse</b><small id="openCount">open rooms</small></button>
+      <button id="daily" class="mode m-daily" type="button"><span class="mi" data-ico="puzzle"></span><b>Daily</b><small id="dailyNo"></small></button>
+      <button id="solo" class="mode m-bots" type="button"><span class="mi" data-ico="robot"></span><b>Bots</b><small>practice</small></button>
+      <button id="create" class="mode m-create" type="button"><span class="mi" data-ico="balloon"></span><b>Party</b><small>make a room</small></button>
+      <button id="find" class="mode m-find" type="button"><span class="mi" data-ico="search"></span><b>Browse</b><small id="openCount">open rooms</small></button>
     </div>
     <form id="joinForm" class="join2">
       <input id="code" maxlength="6" placeholder="ROOM CODE" autocapitalize="characters" autocomplete="off" spellcheck="false">
@@ -54,7 +54,7 @@
     <div class="hstep"><span class="hn">3</span><b>Go rare</b><p><span class="ex e0">Apple <s>500</s> ÷3</span> <span class="ex e4">Durian 7,500</span></p></div>
   </section>
   <div class="tiers" id="tierLegend" hidden></div>
-  <div class="homebtns"><button id="howBtn" class="ach-btn" type="button">❓ How to play</button><button id="achBtn" class="ach-btn" type="button">🏆 Achievements <b id="achCount">0/12</b></button></div>
+  <div class="homebtns"><button id="howBtn" class="ach-btn" type="button"><span data-ico="question"></span> How to play</button><button id="achBtn" class="ach-btn" type="button"><span data-ico="trophy"></span> Achievements <b id="achCount">0/12</b></button></div>
   <footer class="foot">
     <button id="sound" class="link" type="button">Sound: on</button> · <button id="music" class="link" type="button">Music: on</button> · <button id="bg" class="link" type="button" title="Change the background">Background: Den</button> · <a href="mailto:hello@stumpr.party">Contact</a> · <span>© 2026 Stumpr</span>
   </footer>
@@ -66,21 +66,23 @@
     <button class="btn small ghost" data-leave type="button">← Leave</button>
     <div class="roomcode"><span>Room</span><b id="roomCode">-----</b><button id="copyLink" class="btn small" type="button">Copy invite</button></div>
   </div>
-  <section class="modecard" id="modeCard"><span class="mc-ico" id="mcIco" aria-hidden="true">🎯</span><div class="mc-txt"><small>This room plays</small><b id="mcName">One Answer</b><p id="mcHow"></p></div><div class="mc-facts" id="mcFacts"></div></section>
+  <section class="modecard" id="modeCard"><span class="mc-ico" id="mcIco" aria-hidden="true"></span><div class="mc-txt"><small>This room plays</small><b id="mcName">One Answer</b><p id="mcHow"></p></div><div class="mc-facts" id="mcFacts"></div></section>
   <div class="lobby-grid">
     <section class="card">
       <h2 id="lobbyTitle">Players</h2>
       <div id="lobbyPlayers" class="crowd"></div>
       <div class="lobby-actions">
         <button id="addBot" class="btn small" type="button">+ Add bot</button>
-        <button id="customise" class="btn small" type="button">🎨 Your look</button>
+        <button id="shuffleTeams" class="btn small" type="button" hidden><span data-ico="shuffle"></span> Shuffle teams</button>
+        <button id="customise" class="btn small" type="button"><span data-ico="palette"></span> Your look</button>
         <button id="startBtn" class="btn go" type="button">Start game</button>
       </div>
       <p id="lobbyNote" class="note"></p>
     </section>
     <section class="card settings">
       <h2>Settings</h2>
-      <label>Mode <select id="setMode"><option value="one">🎯 One Answer</option><option value="many">📝 Many Answers</option><option value="twist">🌀 Twists</option></select></label>
+      <label>Mode <select id="setMode"><option value="one">One Answer</option><option value="many">Many Answers</option><option value="twist">Twists</option></select></label>
+      <label id="teamsWrap">Teams <select id="setTeams"><option value="0">Off, everyone for themselves</option><option value="2">2 teams</option><option value="3">3 teams</option><option value="4">4 teams</option></select></label>
       <label>Pack <select id="setPack"></select></label>
       <label>Rounds <select id="setRounds"><option value="3">3</option><option value="5">5</option><option value="7">7</option></select></label>
       <label>Time per round <select id="setTime"><option value="30">30s</option><option value="45">45s</option><option value="60">60s</option><option value="90">90s</option></select></label>
@@ -114,6 +116,7 @@
     <div id="myScore" class="myscore">0</div>
   </div>
   <div class="timer"><i id="timerBar"></i><b id="timerNum"></b></div>
+  <section id="race" class="card race" aria-label="Scores as a balloon race"></section>
 
   <section id="introView" class="intro">
     <div class="intro-round" id="introRound"></div>
@@ -175,6 +178,7 @@
   </div>
   <div class="end-head" id="endHead"></div>
   <div class="stage" id="stage"></div>
+  <section id="finale" class="card race big" aria-label="Final scores as a balloon race"></section>
   <div class="myround" id="myGame"></div>
   <div class="podium-grid">
     <section class="card multi"><h2>Everyone</h2><ol id="finalScores" class="scores"></ol></section>
@@ -200,6 +204,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="fx" aria-hidden="true"></div>
 
-<script type="module" src="app.js?v=42"></script>
+<script type="module" src="app.js?v=43"></script>
 </body>
 </html>
