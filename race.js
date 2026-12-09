@@ -54,7 +54,7 @@ export function createRace(el) {
     node.style.setProperty("--y", "0");
     node.innerHTML = `<div class="bob" style="animation-delay:${(-Math.random() * 2).toFixed(2)}s">
       <span class="crown">${ico("crown")}</span><span class="win">Winner</span><span class="rank"></span><span class="plus"></span>
-      <div class="env"></div><span class="burn">${ico("fire")}</span>
+      <div class="env"></div><span class="burn">${ico("fire")}</span><span class="blaze">${ico("fire")}${ico("fire")}${ico("fire")}</span>
       <div class="basket"><span class="heads"></span><span class="tag"></span></div>
       <span class="trail"><i></i><i></i><i></i></span>
       <div class="lbl"><b></b><small></small></div></div><span class="dust"><i></i><i></i><i></i></span>`;

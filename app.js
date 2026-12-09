@@ -6,7 +6,7 @@ import { startStage, SCENE_NAMES } from "./stage.js?v=7";
 import { createAmbience } from "./ambience.js?v=1";
 import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=8";
 import { ico } from "./icons.js?v=1";
-import { createRace, balloonSVG, TEAM_COLORS } from "./race.js?v=2";
+import { createRace, balloonSVG, TEAM_COLORS } from "./race.js?v=3";
 
 const params = new URLSearchParams(location.search);
 const API = params.get("api") || "https://api.stumpr.party";
