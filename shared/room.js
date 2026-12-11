@@ -282,7 +282,7 @@ export class Room {
     const a = { t, k, at: now - (s.deadline - this.playTime()) };
     if (k >= 0 && r.letter && firstLetter(prompt.answers[k][0]) !== r.letter.toLowerCase()) a.bad = "letter";
     // a miss we know nothing about gets an autocorrect: "Did you mean …?"
-    if (k < 0 && !why(prompt, t)) { const l = lucky(prompt, t); if (l >= 0 && !mine.some((x) => x.k === l)) { a.k = l; a.lucky = true; if (r.letter && firstLetter(prompt.answers[l][0]) !== r.letter.toLowerCase()) a.bad = "letter"; } }
+    if (k < 0 && !why(prompt, t)) { const l = lucky(prompt, t, mine.filter((x) => x.k >= 0).map((x) => x.k)); if (l >= 0 && !mine.some((x) => x.k === l)) { a.k = l; a.lucky = true; if (r.letter && firstLetter(prompt.answers[l][0]) !== r.letter.toLowerCase()) a.bad = "letter"; } }
     if (a.k < 0) { const w = why(prompt, t); if (w) a.why = w; }
     mine.push(a);
     // a miss costs nothing; a real answer locks you in

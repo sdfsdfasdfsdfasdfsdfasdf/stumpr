@@ -261,22 +261,68 @@ function pairs(a, b) {
   return (2 * n) / (a.length + b.length - 2);
 }
 
-// autocorrect for a miss, so "greeby" can land on "Green Bay": same first letter,
-// about the same length, and looking a lot alike. Returns the answer's index, or -1.
-export function lucky(prompt, text) {
+// autocorrect for a miss: very forgiving on purpose. First the careful typo check ("greeby" for
+// Green Bay), then bolder guesses, each picking the most common answer that fits:
+// the start of an answer ("fishing" for Fishing license), any word of one ("license"), an answer
+// inside what you typed ("my fishing rod"), a word you didn't finish ("fishi"), a typo in one word
+// of a longer answer ("fishng"), and finally a looser typo check. skip: answers you already have.
+export function lucky(prompt, text, skip = []) {
   const k = key(text);
-  if (k.length < 4) return -1;
-  const need = k.length <= 5 ? 0.87 : 0.82;
-  let best = -1, bestS = need;
-  for (const [ak, i] of index(prompt).list) {
-    const gap = Math.abs(ak.length - k.length);
-    if (ak.length < 5 || ak[0] !== k[0] || gap > (k.length <= 5 ? 1 : 3)) continue;
-    // a real word that only starts the same ("house" for Houston) is not a typo
-    if (gap >= 2 && (ak.startsWith(k) || k.startsWith(ak))) continue;
-    // and most letter pairs shared, and not too many edits apart, so real words rarely sneak in
-    if (pairs(k, ak) < 0.5 || distance(k, ak, Math.floor(Math.max(k.length, ak.length) * 0.4)) > Math.floor(Math.max(k.length, ak.length) * 0.4)) continue;
-    const s = alike(k, ak);
-    if (s > bestS || (s === bestS && best >= 0 && i < best)) { bestS = s; best = i; }
+  if (k.length < 3) return -1;
+  const ix = index(prompt), no = new Set(skip);
+  const ok = (i) => i >= 0 && !no.has(i);
+  if (k.length >= 4) {
+    const need = k.length <= 5 ? 0.87 : 0.82;
+    let best = -1, bestS = need;
+    for (const [ak, i] of ix.list) {
+      if (!ok(i)) continue;
+      const gap = Math.abs(ak.length - k.length);
+      if (ak.length < 5 || ak[0] !== k[0] || gap > (k.length <= 5 ? 1 : 3)) continue;
+      if (gap >= 2 && (ak.startsWith(k) || k.startsWith(ak))) continue;
+      if (pairs(k, ak) < 0.5 || distance(k, ak, Math.floor(Math.max(k.length, ak.length) * 0.4)) > Math.floor(Math.max(k.length, ak.length) * 0.4)) continue;
+      const s = alike(k, ak);
+      if (s > bestS || (s === bestS && best >= 0 && i < best)) { bestS = s; best = i; }
+    }
+    if (best >= 0) return best;
   }
-  return best;
+  // the bold guesses look at every answer's words
+  const tw = words(text).filter((w) => !SKIP.has(w)).map(single);
+  if (!tw.length) return -1;
+  const forms = ix.words ||= prompt.answers.flatMap((fs, i) => fs.map((f) => [words(f).filter((w) => !SKIP.has(w)).map(single), i]));
+  const first = (test) => { let b = -1; for (const [w, i] of forms) if (ok(i) && (b < 0 || i < b) && test(w)) b = i; return b; };
+  const seq = (big, small, at) => small.every((w, j) => big[at + j] === w);
+  const inside = (big, small) => { for (let a = 0; a + small.length <= big.length; a++) if (seq(big, small, a)) return true; return false; };
+  const long = tw.join("").length >= 4;
+  let i;
+  // what you typed is how an answer starts
+  if ((i = first((w) => w.length > tw.length && seq(w, tw, 0))) >= 0) return i;
+  // what you typed is a whole word (or words) somewhere in an answer
+  if (long && (i = first((w) => w.length > tw.length && inside(w, tw))) >= 0) return i;
+  // an answer sits inside what you typed: the longest one wins
+  { let b = -1, bl = 0; for (const [w, j] of forms) { const l = w.join("").length; if (ok(j) && w.length < tw.length && l >= 4 && inside(tw, w) && (l > bl || (l === bl && j < b))) { b = j; bl = l; } } if (b >= 0) return b; }
+  // the last word isn't finished yet: "fishi", "chocolate ch"
+  const last = tw.at(-1), head = tw.slice(0, -1);
+  if (k.length >= 4 && last.length >= 3 && (i = first((w) => w.length >= tw.length && seq(w, head, 0) && w[head.length].startsWith(last) && w[head.length] !== last)) >= 0) return i;
+  // a typo in one word of a longer answer: "fishng" for Fishing license
+  if (tw.length === 1 && last.length >= 5) {
+    const lim = last.length >= 8 ? 2 : 1;
+    let b = -1, bd = lim + 1;
+    for (const [w, j] of forms) {
+      if (!ok(j) || w.length < 2) continue;
+      for (const x of w) { if (x.length < 5) continue; const d = distance(last, x, lim); if (d < bd || (d === bd && j < b)) { bd = d; b = j; } }
+    }
+    if (b >= 0) return b;
+  }
+  // last of all, a looser typo check on the whole thing
+  if (k.length >= 5) {
+    const lim = Math.max(1, Math.round(k.length * 0.3));
+    let b = -1, bd = lim + 1;
+    for (const [ak, j] of ix.list) {
+      if (!ok(j) || ak.length < 4 || pairs(k, ak) < 0.3) continue;
+      const d = distance(k, ak, lim);
+      if (d < bd || (d === bd && j < b)) { bd = d; b = j; }
+    }
+    if (b >= 0) return b;
+  }
+  return -1;
 }
