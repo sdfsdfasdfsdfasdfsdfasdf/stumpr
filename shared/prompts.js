@@ -15,6 +15,7 @@ import { MORE_CS } from "./more-cs.js";
 import { MORE_HISTORY } from "./more-history.js";
 import { MORE_EXTRA } from "./more-extra.js";
 import { EXTRA } from "./extra.js";
+import { DEEP } from "./deep.js";
 import { TOPICS2, MOVE } from "./topics2.js";
 
 const RAW = [
@@ -129,6 +130,7 @@ export const PROMPTS = [...RAW, ...MORE, ...CLASSIC2, ...CLASSIC3, ...MORE_FOOD,
   const answers = parse(list, seen, []);
   const core = answers.length;
   parse(EXTRA[id], seen, answers);
+  parse(DEEP[id], seen, answers);
   return { id, pack: MOVE[id] || pack, q, answers, core, fresh: !!fresh };
 });
 
