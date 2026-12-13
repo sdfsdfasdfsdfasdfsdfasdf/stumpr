@@ -856,14 +856,10 @@ body.lowtime .time { color: #ff5c5c; }
 body.final #game .timer { animation: buzz .15s steps(2) infinite; }
 
 /* the winner's screen */
-#fx .rays.win { top: 40%; background: repeating-conic-gradient(#ffd23f38 0 10deg, transparent 10deg 20deg); animation: winrays 6s steps(40) forwards; }
-@keyframes winrays { 0% { opacity: 0; transform: rotate(0); } 10%, 80% { opacity: 1; } 100% { opacity: 0; transform: rotate(90deg); } }
-#fx .winbanner { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 14px; font-family: "Press Start 2P", monospace; animation: winb 5.2s steps(1) forwards; }
-#fx .winbanner .crown svg, #fx .winbanner .crown img { width: 72px; height: 72px; animation: hop .6s steps(2) infinite; }
-#fx .winbanner .wt { font-size: clamp(26px, 6vw, 56px); color: #ffd23f; white-space: nowrap; text-shadow: 5px 5px 0 var(--ink), -3px -3px 0 var(--ink), 3px -3px 0 var(--ink), -3px 3px 0 var(--ink); }
-#fx .winbanner .ch { display: inline-block; animation: chin .4s steps(4) both, rainbow .48s steps(1) infinite; }
-@keyframes chin { 0% { transform: translateY(-80px) scale(1.8); opacity: 0; } 70% { transform: translateY(6px); opacity: 1; } }
-@keyframes winb { 92% { opacity: 1; } 100% { opacity: 0; } }
 .mr.champ { --tc: #ffd23f; animation: podrise .5s steps(4) both, champ .8s steps(2) 2.4s infinite; }
 @keyframes champ { 50% { box-shadow: 0 0 0 4px #fff4b0, 0 0 0 10px #ffd23f66, var(--drop); } }
-@media (prefers-reduced-motion: reduce) { #lowEdge { animation: none !important; } #fx .winbanner .ch, .mr.champ { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #lowEdge { animation: none !important; } .mr.champ { animation: none; } }
+
+/* the clock's stats popup */
+.statrow { display: flex; align-items: baseline; gap: 14px; margin: 14px 0; }
+.statrow b { font-family: "Press Start 2P", monospace; font-size: 24px; font-weight: 400; color: #ffd23f; text-shadow: 3px 3px 0 var(--ink); min-width: 4ch; text-align: right; }

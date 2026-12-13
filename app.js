@@ -2,7 +2,7 @@ import { Room, freshState, dailyNumber, LOOKS, TEAM_NAMES } from "./shared/room.
 import { PACKS, TIERS, PROMPTS } from "./shared/prompts.js";
 import { createMusic } from "./music.js?v=12";
 import { stumpy, COLORS, TOPS } from "./avatar.js?v=9";
-import { startStage, SCENE_NAMES } from "./stage.js?v=7";
+import { startStage, SCENE_NAMES } from "./stage.js?v=8";
 import { createAmbience } from "./ambience.js?v=2";
 import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=8";
 import { ico } from "./icons.js?v=1";
@@ -332,6 +332,26 @@ $("find").onclick = async () => {
 
 // no live player counts on the home screen: a quiet hour would make the game look empty
 
+// a hidden one: double-click the wall clock (Den backdrop) for how many people play
+document.addEventListener("dblclick", async (e) => {
+  const at = $("set").dataset.clock?.split(",").map(Number);
+  if (!at || Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 40) return;
+  modal(`<h2>Stumpr stats</h2><p class="note">Counting…</p>`);
+  try {
+    const s = await (await fetch(API + "/stats")).json();
+    const row = (n, label) => `<div class="statrow"><b>${fmt(n)}</b><span>${label}</span></div>`;
+    $("modalBody").innerHTML = `<h2>Stumpr stats</h2>${row(s.total, "people have played")}${row(s.today, "played today")}${row(s.online, "playing online right now")}<p class="note">Counted since ${esc(s.since)}. Bots games count too; online right now is people in online rooms.</p>`;
+  } catch { $("modalBody").innerHTML = `<h2>Stumpr stats</h2><p class="note">Can't reach the server right now.</p>`; }
+});
+// tell the server once a day that this device played (a random id, nothing else), for those counts
+function countMe() {
+  const day = new Date().toISOString().slice(0, 10);
+  if (store(localStorage, "stumpr.seenDay") === day) return;
+  let id = store(localStorage, "stumpr.anon");
+  if (!/^[a-z0-9]{16}$/.test(id || "")) { id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join(""); store(localStorage, "stumpr.anon", id); }
+  fetch(API + "/seen", { method: "POST", body: JSON.stringify({ id }) }).then((r) => { if (r.ok) store(localStorage, "stumpr.seenDay", day); }).catch(() => {});
+}
+
 /* ---------- popups ---------- */
 
 function modal(html) { $("modalBody").innerHTML = html; $("modal").hidden = false; }
@@ -623,17 +643,16 @@ function renderGame() {
     if (g.letter && g.type !== "letter") tags.push(["letter", `${ico(ICON.letter)} Starts with ${g.letter}`, ""]);
     $("introTags").innerHTML = tags.map(([k, name, note]) => `<span class="itag ${k}"><b>${name}</b>${note ? `<small>${esc(note)}</small>` : ""}</span>`).join("");
     $("introLetter").textContent = g.letter || "";
-    if (prev?.phase !== "intro") { sfx.go(); $("ansInput").value = ""; }
+    if (prev?.phase !== "intro") { countMe(); sfx.go(); $("ansInput").value = ""; }
   }
   if (phase === "play") renderPlay();
   if (phase === "reveal" && (prev?.phase !== "reveal" || prev?.game?.round !== g.round)) renderReveal();
   if (phase === "reveal") renderScores($("scores"), true);
   if (phase === "reveal") {
-    const ready = v.players.filter((p) => p.done).length, humans = v.players.filter((p) => !p.bot && p.connected).length;
-    const mine = P(v.you)?.done;
+    // rounds move on by themselves; in a party (or a bots game) the host can also skip ahead
+    const boss = isHost() && v.kind !== "quick";
     $("nextBtn").textContent = g.round + 1 >= g.rounds ? "See results" : "Next round";
-    $("nextBtn").disabled = !!mine && !(isHost() && v.kind !== "quick");
-    $("nextNote").textContent = humans > 1 ? `${ready}/${humans} ready` : "";
+    $("nextBtn").hidden = !boss; $("nextBtn").disabled = false;
   }
   renderRace();
 }
@@ -802,7 +821,7 @@ $("ansForm").onsubmit = (e) => {
   $("ansInput").value = "";
 };
 $("doneBtn").onclick = () => send({ t: "done" });
-$("nextBtn").onclick = () => send({ t: "next", force: isHost() && view.kind !== "quick" && P(view.you)?.done });
+$("nextBtn").onclick = () => send({ t: "next", force: true });
 
 function renderReveal() {
   const v = view, g = v.game, r = g.result;
@@ -901,18 +920,6 @@ function teamResult(v) {
 const place = (ranked, id) => { const p = ranked.find((x) => x.id === id); return p ? 1 + ranked.filter((x) => x.score > p.score).length : 0; };
 const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 
-// the winner's moment: a gold flash, turning rays, a big hopping banner and waves of confetti
-function winShow(text) {
-  const fx = $("fx"), add = (cls, html = "", ms = 6000) => { const d = document.createElement("div"); d.className = cls; d.style.setProperty("--c", "#ffd23f"); d.innerHTML = html; fx.append(d); setTimeout(() => d.remove(), ms); return d; };
-  add("flash", "", 600); add("rays win", "", 6000);
-  add("winbanner", `<span class="crown">${ico("crown")}</span><span class="wt">${[...text.toUpperCase() + "!"].map((ch, i) => `<span class="ch" style="animation-delay:${(i * 0.06).toFixed(2)}s">${ch === " " ? "&nbsp;" : esc(ch)}</span>`).join("")}</span>`, 5200);
-  [900, 1800, 2700].forEach((t) => setTimeout(() => { if (view?.phase === "podium") confetti(70); }, t));
-  for (let i = 0; i < 36; i++) {
-    const s = add("spark", "", 1000), a = (i / 36) * Math.PI * 2, r = 140 + Math.random() * 220;
-    s.style.background = ["#ffd23f", "#ff4f9a", "#38b6ff", "#3ddc97"][i % 4];
-    s.style.setProperty("--dx", Math.cos(a) * r + "px"); s.style.setProperty("--dy", Math.sin(a) * r + "px");
-  }
-}
 function renderPodium() {
   const v = view, g = v.game;
   const fresh = prev?.phase !== "podium";
@@ -923,7 +930,7 @@ function renderPodium() {
   if (fresh) {
     $("stage").innerHTML = "";
     const won = tr ? tr.mine && tr.won.length === 1 : place(ranked, v.you) === 1 && ranked.length > 1;
-    setTimeout(() => { if (view?.phase !== "podium") return; if (won) { confetti(); sfx.win(); winShow(tr ? `${TEAM_NAMES[tr.won[0].id]} wins` : "You win"); } else { confetti(50); sfx.go(); } }, 3900);
+    setTimeout(() => { if (view?.phase !== "podium") return; if (won) { confetti(); sfx.win(); } else { confetti(50); sfx.go(); } }, 3900);
     const myScore = P(v.you)?.score || 0;
     celebrate(record((s) => {
       s.games = (s.games || 0) + 1;
@@ -1040,6 +1047,7 @@ function frame() {
     // a soft beep every second, and the sharper tick for the last few
     if (view.phase === "play" && s !== lastTick && s > 0) { const first = lastTick === null || lastTick < s; lastTick = s; if (!first) hurry ? sfx.tick() : sfx.sec(); }
   }
+  if (view.phase === "reveal") { const n = `${view.game?.round + 1 >= view.game?.rounds ? "Results" : "Next round"} in ${Math.max(0, Math.ceil((endsAt - performance.now()) / 1000))}s`; if ($("nextNote").textContent !== n) $("nextNote").textContent = n; }
   if (view.phase !== "play" && document.body.classList.contains("lowtime")) document.body.classList.remove("lowtime", "final");
   if (view.phase === "lobby" && view.kind === "quick") waitTick();
   if (view.phase === "podium" && view.kind === "quick" && startsAt) $("podiumNote").textContent = `Next game in ${Math.max(0, Math.ceil((startsAt - performance.now()) / 1000))}s`;

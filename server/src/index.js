@@ -22,6 +22,12 @@ export default {
     if (url.pathname === "/quick") return Response.json({ code: await lobby.quick() }, { headers: cors });
     if (url.pathname === "/new") return Response.json({ code: newCode(5) }, { headers: cors });
     if (url.pathname === "/rooms") return Response.json(await lobby.list(), { headers: cors });
+    if (url.pathname === "/stats") return Response.json(await lobby.stats(), { headers: cors });
+    if (url.pathname === "/seen" && req.method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      if (typeof b.id === "string" && /^[a-z0-9]{16}$/.test(b.id)) await lobby.seen(b.id);
+      return Response.json({ ok: true }, { headers: cors });
+    }
     if (url.pathname === "/flag" && req.method === "POST") {
       const b = await req.json().catch(() => ({}));
       const pid = String(b.pid || "").slice(0, 40), t = String(b.t || "").replace(/\s+/g, " ").trim().slice(0, 40);
@@ -105,6 +111,25 @@ export class Lobby extends DurableObject {
       .map((f) => ({ q: PROMPT_BY_ID[f.pid]?.q || f.pid, answer: f.t, times: f.n, pid: f.pid, last: new Date(f.at).toISOString().slice(0, 10) }));
   }
 
+
+  // how many people play: one key per device (a random id the page made, last day seen) and three counters
+  async seen(id) {
+    const day = new Date().toISOString().slice(0, 10), k = "u:" + id;
+    const last = await this.ctx.storage.get(k);
+    if (last === day) return;
+    const st = (await this.ctx.storage.get("stats")) || { total: 0, today: 0, day, since: day };
+    if (st.day !== day) { st.day = day; st.today = 0; }
+    if (!last) st.total++;
+    st.today++;
+    await this.ctx.storage.put({ [k]: day, stats: st });
+  }
+
+  async stats() {
+    const day = new Date().toISOString().slice(0, 10);
+    const st = (await this.ctx.storage.get("stats")) || { total: 0, today: 0, day, since: day };
+    const { playing } = await this.list();
+    return { total: st.total, today: st.day === day ? st.today : 0, online: playing, since: st.since };
+  }
   async report(code, info) {
     const all = (await this.ctx.storage.get("rooms")) || {};
     if (!info.count) delete all[code];

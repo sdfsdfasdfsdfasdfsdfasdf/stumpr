@@ -277,6 +277,7 @@ const SCENES = {
         }
         // a wall clock above the shelf
         d.clock = [sx + Math.round(sw / 2), Math.round(H * 0.1)];
+        document.getElementById("set").dataset.clock = d.clock[0] * P + "," + d.clock[1] * P; // screen spot, for the stats double-click
         d.disc(d.clock[0], d.clock[1], 6, "#4a3128"); d.disc(d.clock[0], d.clock[1], 5, "#efe3c6");
         r(d.clock[0], d.clock[1] - 4, 1, 4, "#2a1d36"); r(d.clock[0], d.clock[1], 3, 1, "#2a1d36");
       }
