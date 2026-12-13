@@ -75,6 +75,22 @@ function confetti(n = 120) {
   }
 }
 
+/* ---------- little rewards: keys, answers and clicks all answer back, even with the sound off ---------- */
+const kick = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+function puff(el, n, col, up = 20) {
+  const r = el.getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement("div"), a = Math.random() * Math.PI * 2, d = 24 + Math.random() * 46;
+    s.className = "spark mini"; s.style.setProperty("--c", col);
+    s.style.left = r.left + r.width * (0.15 + Math.random() * 0.7) + "px"; s.style.top = r.top + r.height / 2 + "px";
+    s.style.setProperty("--dx", Math.cos(a) * d + "px"); s.style.setProperty("--dy", Math.sin(a) * d - up + "px");
+    $("fx").append(s); setTimeout(() => s.remove(), 1000);
+  }
+}
+document.body.insertAdjacentHTML("beforeend", "<div id=\"lowEdge\"></div>");
+$("ansInput").addEventListener("input", () => kick($("ansInput"), "tap"));
+document.addEventListener("pointerdown", (e) => { const b = e.target.closest?.(".btn, .mode"); if (b && !b.disabled) puff(b, 5, "#ffd23f", 30); });
+
 // a rare answer: the rarer it is, the bigger the show. mini is the quicker version for rounds where
 // you keep typing (it sits higher up and clears sooner so it never gets in the way)
 const TIER_COLOR = ["#cfc6e6", "#6ff0b0", "#7cc0ff", "#d3a6ff", "#ffd23f"];
@@ -694,6 +710,7 @@ function renderPlay() {
   const old = prev?.game?.mine?.length ?? 0;
   if (!fresh && g.mine.length > old) {
     const last = g.mine.at(-1);
+    if (last.ok) { kick($("ansForm"), "good"); puff($("ansInput"), last.tier >= 2 ? 12 : 7, TIER_COLOR[last.tier ?? 1]); } else kick($("ansForm"), "shake");
     if (!last.ok) { sfx.no(); hint(last.bad === "letter" ? `“${last.as}” doesn't start with ${g.letter}` : last.why || `“${last.t}” isn't on our list`); }
     else if (last.tier === null) g.one ? sfx.lock() : sfx.ok();
     else {
@@ -884,6 +901,18 @@ function teamResult(v) {
 const place = (ranked, id) => { const p = ranked.find((x) => x.id === id); return p ? 1 + ranked.filter((x) => x.score > p.score).length : 0; };
 const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 
+// the winner's moment: a gold flash, turning rays, a big hopping banner and waves of confetti
+function winShow(text) {
+  const fx = $("fx"), add = (cls, html = "", ms = 6000) => { const d = document.createElement("div"); d.className = cls; d.style.setProperty("--c", "#ffd23f"); d.innerHTML = html; fx.append(d); setTimeout(() => d.remove(), ms); return d; };
+  add("flash", "", 600); add("rays win", "", 6000);
+  add("winbanner", `<span class="crown">${ico("crown")}</span><span class="wt">${[...text.toUpperCase() + "!"].map((ch, i) => `<span class="ch" style="animation-delay:${(i * 0.06).toFixed(2)}s">${ch === " " ? "&nbsp;" : esc(ch)}</span>`).join("")}</span>`, 5200);
+  [900, 1800, 2700].forEach((t) => setTimeout(() => { if (view?.phase === "podium") confetti(70); }, t));
+  for (let i = 0; i < 36; i++) {
+    const s = add("spark", "", 1000), a = (i / 36) * Math.PI * 2, r = 140 + Math.random() * 220;
+    s.style.background = ["#ffd23f", "#ff4f9a", "#38b6ff", "#3ddc97"][i % 4];
+    s.style.setProperty("--dx", Math.cos(a) * r + "px"); s.style.setProperty("--dy", Math.sin(a) * r + "px");
+  }
+}
 function renderPodium() {
   const v = view, g = v.game;
   const fresh = prev?.phase !== "podium";
@@ -894,7 +923,7 @@ function renderPodium() {
   if (fresh) {
     $("stage").innerHTML = "";
     const won = tr ? tr.mine && tr.won.length === 1 : place(ranked, v.you) === 1 && ranked.length > 1;
-    setTimeout(() => { if (view?.phase !== "podium") return; if (won) { confetti(); sfx.win(); } else { confetti(50); sfx.go(); } }, 3900);
+    setTimeout(() => { if (view?.phase !== "podium") return; if (won) { confetti(); sfx.win(); winShow(tr ? `${TEAM_NAMES[tr.won[0].id]} wins` : "You win"); } else { confetti(50); sfx.go(); } }, 3900);
     const myScore = P(v.you)?.score || 0;
     celebrate(record((s) => {
       s.games = (s.games || 0) + 1;
@@ -925,7 +954,7 @@ function renderPodium() {
   const gap = (myTeam ? tr.best : firsts[0]?.score || 0) - (mine?.score || 0);
   const tied = myTeam ? tr.won.length > 1 : firsts.length > 1;
   const tc = ["", "q4", "q1", "q2"][myPlace] || "q3";
-  $("myGame").innerHTML = g.daily || pool.length < 2 || !me ? "" : `<div class="mr ${tc}" style="animation-delay:1.9s">${stumpy(me.look, myPlace === 1 ? "wow" : myPlace <= 3 ? "happy" : "sad")}<div class="mrt"><small>${myTeam ? `Your team: ${TEAM_NAMES[myTeam.id]}` : "Your game"}</small><b>${myPlace === 1 ? (tied ? "Tied for 1st!" : myTeam ? "Your team won!" : "You won it!") : `${ordinal(myPlace)} of ${pool.length}`}</b></div><em>${myPlace === 1 ? "Champion" : gap ? `${fmt(gap)} behind` : "So close"}</em><span class="mrp">${fmt(mine.score)}</span></div>`;
+  $("myGame").innerHTML = g.daily || pool.length < 2 || !me ? "" : `<div class="mr ${tc}${myPlace === 1 && !tied ? " champ" : ""}" style="animation-delay:1.9s">${stumpy(me.look, myPlace === 1 ? "wow" : myPlace <= 3 ? "happy" : "sad")}<div class="mrt"><small>${myTeam ? `Your team: ${TEAM_NAMES[myTeam.id]}` : "Your game"}</small><b>${myPlace === 1 ? (tied ? "Tied for 1st!" : myTeam ? "Your team won!" : "You won it!") : `${ordinal(myPlace)} of ${pool.length}`}</b></div><em>${myPlace === 1 ? "Champion" : gap ? `${fmt(gap)} behind` : "So close"}</em><span class="mrp">${fmt(mine.score)}</span></div>`;
   renderScores($("finalScores"), false);
   $("bestTitle").textContent = g.daily ? "Your rarest finds" : "Big Brain moments";
   $("bestList").innerHTML = g.best.length ? g.best.map((b) => `<li><b>“${esc(b.text)}”</b>${g.daily ? "" : esc(P(b.pid)?.name || "?") + " · "}${esc(b.q)}</li>`).join("") : `<li class="note">${g.daily ? "No rare ones today. Go deeper tomorrow!" : "No lone deep cuts this game."}</li>`;
@@ -1005,10 +1034,13 @@ function frame() {
     const hurry = view.phase === "play" && left < 6000;
     $("timerBar").parentElement.classList.toggle("hurry", hurry);
     $("timeLeft").textContent = s; $("timeLeft").classList.toggle("hurry", hurry);
-    if ($("timerNum").textContent !== String(s)) $("timerNum").textContent = s;
+    const low = view.phase === "play" && left < 10000 && left > 0;
+    document.body.classList.toggle("lowtime", low); document.body.classList.toggle("final", low && left < 4000);
+    if ($("timerNum").textContent !== String(s)) { $("timerNum").textContent = s; if (low) { kick($("timeLeft"), "pop"); kick($("timerNum").parentElement, "pop"); } }
     // a soft beep every second, and the sharper tick for the last few
     if (view.phase === "play" && s !== lastTick && s > 0) { const first = lastTick === null || lastTick < s; lastTick = s; if (!first) hurry ? sfx.tick() : sfx.sec(); }
   }
+  if (view.phase !== "play" && document.body.classList.contains("lowtime")) document.body.classList.remove("lowtime", "final");
   if (view.phase === "lobby" && view.kind === "quick") waitTick();
   if (view.phase === "podium" && view.kind === "quick" && startsAt) $("podiumNote").textContent = `Next game in ${Math.max(0, Math.ceil((startsAt - performance.now()) / 1000))}s`;
 }
