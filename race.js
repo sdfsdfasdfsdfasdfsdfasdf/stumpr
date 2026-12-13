@@ -44,7 +44,8 @@ const fmt = (n) => Number(n || 0).toLocaleString("en-US");
 
 const ORD = ["", "1st", "2nd", "3rd"];
 const MIN_SPAN = 600; // the sky always shows at least this many points from bottom to top
-const RISE_MS = 2600;  // how long a climb takes when points land
+const RISE_MS = 1900;  // how long a climb takes when points land
+const CAM_DELAY = 1100, CAM_MS = 2100; // then the camera catches up
 const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 const lerp = (a, b, k) => a + (b - a) * k;
 // steady pseudo-random numbers, so a cloud at a given height always sits in the same spot
@@ -80,7 +81,7 @@ export function createRace(el) {
   // a balloon going up fires its burner and leaves a little trail behind
   function lift(node) {
     node.classList.remove("rise"); void node.offsetWidth; node.classList.add("rise");
-    clearTimeout(node._rise); node._rise = setTimeout(() => node.classList.remove("rise"), RISE_MS);
+    clearTimeout(node._rise); node._rise = setTimeout(() => node.classList.remove("rise"), CAM_DELAY + CAM_MS);
   }
 
   // where on screen (px up from the bottom of the sky) a number of points sits right now
@@ -88,15 +89,19 @@ export function createRace(el) {
   const toY = (pts) => 12 + ((pts - cam.low) / (cam.top - cam.low)) * room();
 
   function frame(now) {
-    let k = 1;
+    // balloons climb first, in the old view, then the camera follows them up a beat later,
+    // so you see them rise and then the sky (ground, clouds, ruler) sink away below
+    let kb = 1;
     if (moving) {
-      k = ease(Math.min(1, (now - t0) / RISE_MS));
-      cam = { low: lerp(camFrom.low, camTo.low, k), top: lerp(camFrom.top, camTo.top, k) };
-      if (k >= 1) moving = false;
+      const t = now - t0;
+      kb = ease(Math.min(1, t / RISE_MS));
+      const kc = ease(Math.min(1, Math.max(0, t - CAM_DELAY) / CAM_MS));
+      cam = { low: lerp(camFrom.low, camTo.low, kc), top: lerp(camFrom.top, camTo.top, kc) };
+      if (t >= Math.max(RISE_MS, CAM_DELAY + CAM_MS)) moving = false;
     }
     if (!finished) for (const node of nodes.values()) {
-      node._s = lerp(node._from, node._to, k);
-      node.style.bottom = Math.max(12, toY(node._s)).toFixed(1) + "px";
+      node._s = lerp(node._from, node._to, kb);
+      node.style.bottom = Math.min(room() + 24, Math.max(12, toY(node._s))).toFixed(1) + "px";
     }
     draw(now);
   }
@@ -213,7 +218,8 @@ export function createRace(el) {
       });
       if (finished) return;
       // the new view: lowest balloon at the bottom, highest at the top, never squeezed below MIN_SPAN points
-      const want = { low, top: Math.max(top, low + MIN_SPAN) };
+      const span = Math.max(top - low, MIN_SPAN * 0.75);
+      const want = { low, top: low + span / 0.75 };
       if (changed || want.low !== camTo.low || want.top !== camTo.top) {
         camFrom = { ...cam }; camTo = want; t0 = performance.now(); moving = true;
         // the very first view, or a quiet update, just jumps there
