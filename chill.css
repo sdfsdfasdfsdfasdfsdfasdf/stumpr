@@ -293,3 +293,24 @@ select option { background: var(--paper); color: var(--cream); }
 @media (max-width: 600px) { #fx .burst.mini .bt { font-size: 20px; } #fx .burst.mini.b4 .bt { font-size: 24px; } }
 @media (prefers-reduced-motion: reduce) { #fx .burst .bt .ch { animation: none; } #fx .glow { animation: none; opacity: 0; } }
 #fx .burst .bt { white-space: nowrap; }
+
+/* v60: a bigger burner flame */
+.bal .burn { top: calc(var(--bw) * .97); }
+.bal .burn .ico { width: calc(var(--bw) * .55); height: calc(var(--bw) * .55); transform-origin: 50% 100%; }
+.bal.rise .burn .ico { animation: flick .16s steps(2) infinite, roar .5s steps(2) infinite; }
+@keyframes roar { 50% { scale: 1.15 1.3; } }
+
+/* v60: a smoother finish: 3rd, then 2nd, then 1st glide into place, each with its place on the balloon */
+.race:not(.live) .bal.podi { transition: bottom 1.8s cubic-bezier(.22, 1, .36, 1), left 1.6s cubic-bezier(.22, 1, .36, 1), transform 1.2s cubic-bezier(.22, 1, .36, 1); }
+.race:not(.live) .bal.podi3 { transition-delay: 0s; }
+.race:not(.live) .bal.podi2 { transition-delay: .5s; }
+.race:not(.live) .bal.podi1 { transition-delay: 1s; }
+.bal.podi .bob { animation: bob 2.6s ease-in-out infinite alternate; }
+.bal.podi .rank { left: 50%; top: calc(var(--bw) * .4); translate: -50% 0; z-index: 3; font-size: calc(var(--bw) * .2); padding: 6px 8px; animation: placein .6s cubic-bezier(.34, 1.56, .64, 1) both; }
+.bal.podi3 .rank { animation-delay: 1.6s; }
+.bal.podi2 .rank { animation-delay: 2.1s; }
+.bal.podi1 .rank { animation-delay: 2.6s; font-size: calc(var(--bw) * .24); }
+@keyframes placein { from { scale: 0; opacity: 0; } to { scale: 1; opacity: 1; } }
+.bal.winner .win { animation: placein .6s cubic-bezier(.34, 1.56, .64, 1) 2.9s both; }
+.bal.winner .burn { display: block; }
+@media (prefers-reduced-motion: reduce) { .bal.podi .bob, .bal.podi .rank, .bal.winner .win, .bal.rise .burn .ico { animation: none; } }

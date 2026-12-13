@@ -6,7 +6,7 @@ import { startStage, SCENE_NAMES } from "./stage.js?v=8";
 import { createAmbience } from "./ambience.js?v=2";
 import { ACHIEVEMENTS, stats, done, doneCount, lockFor, record } from "./achievements.js?v=8";
 import { ico } from "./icons.js?v=1";
-import { createRace, balloonSVG, TEAM_COLORS } from "./race.js?v=6";
+import { createRace, balloonSVG, TEAM_COLORS } from "./race.js?v=7";
 
 const params = new URLSearchParams(location.search);
 const API = params.get("api") || "https://api.stumpr.party";
@@ -214,6 +214,7 @@ function serverLink(code, create, name) {
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
       if (m.t === "state") { joined = true; tries = 0; render(m.state); }
+      else if (m.t === "error" && m.text?.[0] === "?") suggest(m.text.slice(1));
       else if (m.t === "error") { toast(m.text); if (view?.phase === "play") { $("ansForm").classList.add("shake"); setTimeout(() => $("ansForm").classList.remove("shake"), 300); } }
       else if (m.t === "gone") { done = true; goHome(); toast(m.text); }
     };
@@ -248,7 +249,8 @@ function localLink(kind, name, bots = true) {
   return {
     send: (m) => {
       const err = room.handle(me, m, Date.now());
-      if (err) { toast(err); if (m.t === "ans") { $("ansForm").classList.add("shake"); setTimeout(() => $("ansForm").classList.remove("shake"), 300); } }
+      if (err?.[0] === "?") suggest(err.slice(1));
+      else if (err) { toast(err); if (m.t === "ans") { $("ansForm").classList.add("shake"); setTimeout(() => $("ansForm").classList.remove("shake"), 300); } }
       if (m.t === "leave") return;
       update();
     },
@@ -718,6 +720,7 @@ function renderPlay() {
     $("promptQ").textContent = g.q;
     $("promptLetter").textContent = g.letter ? `Starts with ${g.letter}` : "";
     $("ansHint").classList.remove("show");
+    noSuggest();
     $("ansInput").value = ""; $("ansInput").disabled = false; $("playView").classList.remove("locked");
     $("ansInput").placeholder = g.one ? (g.type === "hive" ? "What will everyone say?" : "Your one rarest answer…") : g.type === "hive" ? "Your 3 most obvious answers…" : "Type an answer, press Enter";
     setTimeout(() => $("ansInput").focus(), 30);
@@ -813,12 +816,33 @@ function hint(text) {
   hintTimer = setTimeout(() => el.classList.remove("show"), 3200);
 }
 
+// autocorrect asks first: "Did you mean Horse?" Yes sends Horse, No lets you fix what you typed.
+// Pressing Enter again on the same text also means yes.
+let lastAns = "", didMean = null;
+function suggest(word) {
+  didMean = { typed: lastAns, word };
+  $("ansInput").value = lastAns;
+  $("didMean").innerHTML = `<span>Did you mean <b>${esc(word)}</b>?</span><button type="button" class="btn go" data-dm="yes">Yes</button><button type="button" class="btn" data-dm="no">No</button>`;
+  $("didMean").hidden = false;
+  $("ansInput").focus();
+}
+function noSuggest() { didMean = null; $("didMean").hidden = true; }
+$("didMean").onclick = (e) => {
+  const b = e.target.closest("[data-dm]");
+  if (!b || !didMean) return;
+  const word = didMean.word;
+  noSuggest();
+  if (b.dataset.dm === "yes") { lastAns = word; sfx.send(); send({ t: "ans", text: word }); $("ansInput").value = ""; }
+  else $("ansInput").select();
+  $("ansInput").focus();
+};
 $("ansForm").onsubmit = (e) => {
   e.preventDefault();
   const t = $("ansInput").value.trim();
   if (!t) return;
-  sfx.send(); send({ t: "ans", text: t });
-  $("ansInput").value = "";
+  if (didMean && t === didMean.typed) { const w = didMean.word; noSuggest(); lastAns = w; sfx.send(); send({ t: "ans", text: w }); $("ansInput").value = ""; return; }
+  noSuggest(); lastAns = t;
+  $("ansInput").value = ""; sfx.send(); send({ t: "ans", text: t });
 };
 $("doneBtn").onclick = () => send({ t: "done" });
 $("nextBtn").onclick = () => send({ t: "next", force: true });
@@ -930,7 +954,7 @@ function renderPodium() {
   if (fresh) {
     $("stage").innerHTML = "";
     const won = tr ? tr.mine && tr.won.length === 1 : place(ranked, v.you) === 1 && ranked.length > 1;
-    setTimeout(() => { if (view?.phase !== "podium") return; if (won) { confetti(); sfx.win(); } else { confetti(50); sfx.go(); } }, 4400);
+    setTimeout(() => { if (view?.phase !== "podium") return; if (won) { confetti(); sfx.win(); } else { confetti(50); sfx.go(); } }, 6500);
     const myScore = P(v.you)?.score || 0;
     celebrate(record((s) => {
       s.games = (s.games || 0) + 1;
