@@ -816,31 +816,21 @@ function hint(text) {
   hintTimer = setTimeout(() => el.classList.remove("show"), 3200);
 }
 
-// autocorrect asks first: "Did you mean Horse?" Yes sends Horse, No lets you fix what you typed.
-// Pressing Enter again on the same text also means yes.
-let lastAns = "", didMean = null;
+// autocorrect asks first: your text turns into the answer it thinks you meant ("gaze" → "Gauze"),
+// and you press Enter again to send it, or change it
+let lastAns = "";
 function suggest(word) {
-  didMean = { typed: lastAns, word };
-  $("ansInput").value = lastAns;
-  $("didMean").innerHTML = `<span>Did you mean <b>${esc(word)}</b>?</span><button type="button" class="btn go" data-dm="yes">Yes</button><button type="button" class="btn" data-dm="no">No</button>`;
+  $("ansInput").value = word;
+  $("didMean").innerHTML = `<span>Did you mean <b>${esc(word)}</b>? Press Enter</span>`;
   $("didMean").hidden = false;
   $("ansInput").focus();
 }
-function noSuggest() { didMean = null; $("didMean").hidden = true; }
-$("didMean").onclick = (e) => {
-  const b = e.target.closest("[data-dm]");
-  if (!b || !didMean) return;
-  const word = didMean.word;
-  noSuggest();
-  if (b.dataset.dm === "yes") { lastAns = word; sfx.send(); send({ t: "ans", text: word }); $("ansInput").value = ""; }
-  else $("ansInput").select();
-  $("ansInput").focus();
-};
+function noSuggest() { $("didMean").hidden = true; }
+$("ansInput").addEventListener("input", noSuggest);
 $("ansForm").onsubmit = (e) => {
   e.preventDefault();
   const t = $("ansInput").value.trim();
   if (!t) return;
-  if (didMean && t === didMean.typed) { const w = didMean.word; noSuggest(); lastAns = w; sfx.send(); send({ t: "ans", text: w }); $("ansInput").value = ""; return; }
   noSuggest(); lastAns = t;
   $("ansInput").value = ""; sfx.send(); send({ t: "ans", text: t });
 };
